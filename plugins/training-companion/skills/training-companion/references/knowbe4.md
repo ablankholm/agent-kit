@@ -1,6 +1,6 @@
 # KnowBe4
 
-Open **My Training** to find assignments, **Start** or **Resume** a course, or view a completion certificate. Players can open in a separate window at `training.knowbe4.com/modstore/`. Look there before launching the course again and move the existing player into the provider’s tab group.
+Open **My Training** to find assignments, **Start** or **Resume** a course, or view a completion certificate. Follow the dashboard launch to identify the player, including regional hosts. One known player path is `training.knowbe4.com/modstore/`. Check all windows before launching the course again. Group a new popup unless the learner has chosen a different layout.
 
 ## Playback
 

@@ -6,6 +6,6 @@ Inspect each new course’s player. Speed can revert to standard. Enable caption
 
 ## External matching widget
 
-If a dragged card returns to its starting position, focus it and follow the player’s keyboard instructions. In widgets that use Space to pick up and drop, use the arrow keys to move and listen for the destination label. Press Space to drop and check the pairing.
+If a dragged card returns to its starting position, focus it and follow the player’s keyboard instructions. In widgets that use Space to pick up and drop, use the arrow keys to move and check the announced or visible destination label. Press Space to drop and check the pairing.
 
 If the arrows move only within the source row, narrow the viewport until the sources and destinations stack vertically. A 750 × 1900 CSS-pixel viewport worked for this layout. Use Down to reach the destination, then restore the original window size after the exercise.

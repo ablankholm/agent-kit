@@ -1,18 +1,16 @@
 # Training Companion
 
-Find outstanding workplace training, navigate repeat courses in your signed-in browser, and keep a private record of completions and acknowledgments. The learner chooses the sources to search, the pace and when to sign.
+Training Companion helps you find assigned workplace training, work through repeat courses at your pace, and keep a private completion report. Your agent walks you through setup and asks before signing an acknowledgment.
+
+Use at your own risk. Provided without warranties. You’re responsible for reviewing answers and deciding what to sign.
 
 ## Install
-
-Add this repository as a marketplace and install the plugin:
 
 ```sh
 codex plugin marketplace add ablankholm/agent-kit
 codex plugin add training-companion@ablankholm
 ```
 
-If you already added the marketplace, refresh it with `codex plugin marketplace upgrade ablankholm`. In [ChatGPT for macOS](https://chatgpt.com/download/), open Codex, then the Plugins Directory, choose **ablankholm agent kit**, and select **Training Companion**. Start a new chat and ask “Which mandatory courses do I still need to complete?”
+Start a new Codex chat in [ChatGPT for macOS](https://chatgpt.com/download/) or Codex CLI and ask:
 
-For connector-only discovery, use your authorized learning system, email or work chat. To navigate an existing course tab, follow the [browser setup in the skill](skills/training-companion/SKILL.md#connect-a-course-tab). Google Chrome is the tested browser for EasyLlama and KnowBe4. Personal records stay in the learner’s workspace.
-
-Use at your own risk. Provided without warranties. Review submitted answers and explicitly authorize each acknowledgment.
+> Use Training Companion. Walk me through setup and help me find my outstanding training.

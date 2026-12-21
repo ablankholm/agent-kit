@@ -1,14 +1,14 @@
 {
   "name": "training-companion",
   "version": "1.0.0",
-  "description": "Find assigned workplace training, navigate repeat courses, and track completion in a private report.",
+  "description": "Run repeat workplace courses together at your chosen pace and keep a private completion report.",
   "skills": "./skills/",
   "interface": {
     "displayName": "Training Companion",
-    "shortDescription": "Find assigned training and track completion",
+    "shortDescription": "Run repeat courses together and track completion",
     "category": "Productivity",
     "defaultPrompt": [
-      "Check which workplace training I still need to complete."
+      "Use Training Companion. Walk me through setup."
     ]
   }
 }

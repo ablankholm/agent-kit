@@ -1,0 +1,14 @@
+{
+  "name": "training-companion",
+  "version": "1.0.0",
+  "description": "Find assigned workplace training, navigate repeat courses, and track completion in a private report.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Training Companion",
+    "shortDescription": "Find assigned training and track completion",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Check which workplace training I still need to complete."
+    ]
+  }
+}

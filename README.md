@@ -8,6 +8,7 @@ My collection of agent skills, hooks and config examples, shared in case you fin
 |---|---|---|---|
 | [UI/UX Design Council](plugins/ui-ux-design-council/README.md) | `ui-ux-design-council` | Codex, Claude Code | Compare competing interface designs, review usability, and implement the chosen direction. |
 | [Kubectl Guard](plugins/kubectl-guard/README.md) | `kubectl-guard` | Claude Code | Require explicit mutation targets, confirm risky kubectl commands, and check installation health. |
+| [Training Companion](plugins/training-companion/README.md) | `training-companion` | ChatGPT desktop, Codex | Find assigned training, navigate repeat courses and keep a private completion report. |
 
 ## Configs
 

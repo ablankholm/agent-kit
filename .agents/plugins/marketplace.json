@@ -7,6 +7,12 @@
       "source": { "source": "local", "path": "./plugins/ui-ux-design-council" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Design"
+    },
+    {
+      "name": "training-companion",
+      "source": { "source": "local", "path": "./plugins/training-companion" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
     }
   ]
 }

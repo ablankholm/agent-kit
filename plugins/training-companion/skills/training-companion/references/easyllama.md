@@ -6,4 +6,6 @@ Inspect each new course’s player. Speed can revert to standard. Enable caption
 
 ## External matching widget
 
-One player announced a drop back at the original position after pointer drags. Its keyboard instructions supported Space to lift and drop and arrows to move. The side-by-side layout moved the card within a source row. A temporary 750 × 1900 CSS-pixel viewport stacked all sources and destinations within keyboard reach. Focus the card, press Space, then Down until the announced destination corresponds to the intended visible label. Press Space, verify the pairing, and restore the original viewport after the exercise. Apply this only to players with the same observed behavior.
+If a dragged card returns to its starting position, focus it and follow the player’s keyboard instructions. In widgets that use Space to pick up and drop, use the arrow keys to move and listen for the destination label. Press Space to drop and check the pairing.
+
+If the arrows move only within the source row, narrow the viewport until the sources and destinations stack vertically. A 750 × 1900 CSS-pixel viewport worked for this layout. Use Down to reach the destination, then restore the original window size after the exercise.

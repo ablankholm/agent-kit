@@ -11,7 +11,7 @@ codex plugin marketplace add ablankholm/agent-kit
 codex plugin add training-companion@ablankholm
 ```
 
-Start a new Codex chat in [ChatGPT for macOS](https://chatgpt.com/download/) or Codex CLI and ask:
+Start a new Codex chat and ask:
 
 > Use Training Companion. Walk me through setup and help me find my outstanding training.
 

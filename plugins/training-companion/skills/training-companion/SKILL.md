@@ -9,6 +9,19 @@ Use this skill when you are retaking a training suite and want help navigating y
 
 Use at your own risk. This skill is provided without warranties. You are responsible for reviewing answers and deciding whether to sign any acknowledgment.
 
+## Install Training Companion
+
+Run these commands in your terminal:
+
+```sh
+codex plugin marketplace add ablankholm/agent-kit
+codex plugin add training-companion@ablankholm
+```
+
+Then open a new Codex chat and ask:
+
+> Use Training Companion. Walk me through setup and help me find my outstanding training.
+
 ## Getting started
 
 For live courses, open Codex in [ChatGPT for macOS](https://chatgpt.com/download/) and connect Google Chrome. This setup has been tested with EasyLlama and KnowBe4. For another browser or provider, use the connection check below.

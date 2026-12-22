@@ -12,6 +12,8 @@ The [example workflow](pr-review.yml) runs Change Risk Review on an opened or up
 
 The separate [publisher](../../actions/publish-change-risk-review/README.md) uses `pull-requests: write` to submit a comment review. It gets the report from the same run. The model job retains read-only access. Before enabling publication, make sure the PR audience can see the evidence and brief reflected in the summary.
 
+Leave `fail-on: never` for advisory reviews and ordinary GitHub thread resolution. To fail the publisher check for material findings, choose `findings`. The [publisher settings](../../actions/publish-change-risk-review/README.md#choose-when-to-fail-the-publisher-check) also cover unavailable reviews. Repository rules determine which checks and conversations must be resolved before merging.
+
 ## Connect read-only MCPs
 
 Set the repository variable `REVIEW_MCP_PROVIDERS` to the trusted endpoint configuration for the services your team uses. Map each corresponding Actions secret in the workflow. A provider is registered only when its endpoint is configured and its credential is present. An omitted secret leaves that provider and its tools out of the session. Existing organization secrets can be mapped directly to action inputs if this repository has access to them.

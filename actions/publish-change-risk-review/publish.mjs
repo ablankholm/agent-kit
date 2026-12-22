@@ -110,7 +110,21 @@ function buildReview(report, repo, files, scope, sourceLinks) {
   return { text: sections.join('\n\n'), comments };
 }
 
-export async function publish({ report, repo, number, defaultBranch, runId, api, sourceLinks = {} }) {
+// Only the trusted caller selects the job outcome. All posted reviews use COMMENT.
+export async function publish({ failOn = 'never', ...options }) {
+  if (!['never', 'findings', 'unavailable', 'findings-or-unavailable'].includes(failOn)) {
+    throw new Error('Invalid fail-on setting');
+  }
+  const verdict = await postReview(options);
+  if (verdict === 'material_findings' && ['findings', 'findings-or-unavailable'].includes(failOn)) {
+    throw new Error('Change Risk Review reported material findings. See the review on the PR.');
+  }
+  if (verdict === 'insufficient_evidence' && ['unavailable', 'findings-or-unavailable'].includes(failOn)) {
+    throw new Error('Change Risk Review could not reach a verdict. See the workflow summary.');
+  }
+}
+
+async function postReview({ report, repo, number, defaultBranch, runId, api, sourceLinks = {} }) {
   if (!/^[1-9]\d*$/.test(String(number)) || !/^[1-9]\d*$/.test(String(runId))) {
     throw new Error('Invalid workflow target');
   }
@@ -124,12 +138,21 @@ export async function publish({ report, repo, number, defaultBranch, runId, api,
   const unresolved = report.verdict === 'insufficient_evidence' &&
     (scoped.target === null || scoped.target === target) && scoped.head === null && scoped.base === null;
   if (!unresolved && scoped.target !== target) throw new Error('Report target mismatch');
-  if (!unresolved && (scoped.head !== pr.head.sha || scoped.base !== pr.base.sha)) return;
+  if (!unresolved && (scoped.head !== pr.head.sha || scoped.base !== pr.base.sha)) {
+    console.warn('::warning::The PR revisions changed. Skipping the stale review.');
+    return 'insufficient_evidence';
+  }
+  if (report.review_unavailable === true && report.verdict === 'insufficient_evidence') {
+    console.warn('::warning::No review was submitted. See the reviewer job summary.');
+    return report.verdict;
+  }
 
   const marker = `<!-- change-risk-review:run-${runId} -->`;
   for (let page = 1; ; page++) {
     const reviews = await api(`${endpoint}/reviews?per_page=100&page=${page}`);
-    if (reviews.some(r => r.user?.login === 'github-actions[bot]' && r.body?.endsWith(marker))) return;
+    if (reviews.some(r => r.user?.login === 'github-actions[bot]' && r.body?.endsWith(marker))) {
+      return report.verdict;
+    }
     if (reviews.length < 100) break;
   }
 
@@ -143,11 +166,13 @@ export async function publish({ report, repo, number, defaultBranch, runId, api,
   const body = `${text}\n\n${footer} [Workflow run and supporting report](https://github.com/${repo}/actions/runs/${runId})\n\n${marker}`;
   if (body.length > 65000) throw new Error('Review exceeds GitHub size limit');
   await api(`${endpoint}/reviews`, { body, event: 'COMMENT', commit_id: pr.head.sha, ...(comments.length ? { comments } : {}) });
+  return report.verdict;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, 'review-report', 'report.json'), 'utf8'));
   await publish({
+    failOn: process.env.REVIEW_FAIL_ON,
     sourceLinks: JSON.parse(process.env.APPROVED_SOURCE_LINKS || '{}'),
     report, repo: process.env.GITHUB_REPOSITORY, number: process.env.PR_NUMBER,
     defaultBranch: process.env.DEFAULT_BRANCH, runId: process.env.GITHUB_RUN_ID,

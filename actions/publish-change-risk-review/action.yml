@@ -1,6 +1,9 @@
 name: Publish Change Risk Review
 description: Post the verdict and actionable findings to the reviewed pull request.
 inputs:
+  fail-on:
+    description: "Choose when to fail the publisher check: never (default), findings, unavailable, or findings-or-unavailable."
+    default: never
   artifact-name:
     description: Name of this workflow run's artifact containing report.json.
     default: change-risk-review
@@ -29,6 +32,7 @@ runs:
     - name: Post the review summary
       shell: bash
       env:
+        REVIEW_FAIL_ON: ${{ inputs.fail-on }}
         APPROVED_SOURCE_LINKS: ${{ inputs.approved-source-links }}
         GH_TOKEN: ${{ github.token }}
         PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr-number }}

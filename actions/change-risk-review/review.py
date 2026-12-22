@@ -1,4 +1,4 @@
-"""Build a bounded, immutable evidence bundle, then extract the private report."""
+"""Pin the review target, prepare the selected context mode and validate the private report."""
 
 import base64
 import tempfile
@@ -146,7 +146,8 @@ def prepare_live(directory, scope, quint):
     invocation = {"reviewed_scope": scope, "brief": brief, "quint": quint}
     task = """
 Run the trusted skill headlessly. Use only the configured MCP tools to gather context.
-Start from the target and exact revisions below. Choose your own searches, follow clues,
+Start from the target and exact revisions below. All authorized context MCPs are peers; choose a tool
+for the open question, irrespective of provider order. Choose your own searches, follow clues,
 and read original source passages. A tool listing does not establish access: record material
 failed lookups, missing revisions and unanswered questions. Check both pinned revisions for
 changed behavior. Return one JSON report as specified in the skill. Cite immutable file

@@ -12,9 +12,11 @@ The [example workflow](pr-review.yml) runs Change Risk Review on an opened or up
 
 The separate [publisher](../../actions/publish-change-risk-review/README.md) uses `pull-requests: write` to submit a comment review. It gets the report from the same run. The model job retains read-only access. Before enabling publication, make sure the PR audience can see the evidence and brief reflected in the summary.
 
-## Connect code search
+## Connect read-only MCPs
 
-For cross-repository risk review, set `REVIEW_SOURCEGRAPH_MCP_URL` to your instance’s HTTPS MCP endpoint and map an approved Sourcegraph secret to `sourcegraph-token`. The agent chooses search terms and opens relevant source through the MCP. Configure the credential with read access only to repositories approved for this review. If the default GitHub credential cannot authenticate to GitHub MCP, supply an approved read credential through `github-mcp-token`. [Review action setup](../../actions/change-risk-review/README.md)
+Set the repository variable `REVIEW_MCP_PROVIDERS` to the trusted endpoint configuration for the services your team uses. Map each corresponding Actions secret in the workflow. A provider is registered only when its endpoint is configured and its credential is present. An omitted secret leaves that provider and its tools out of the session. Existing organization secrets can be mapped directly to action inputs if this repository has access to them.
+
+The agent chooses whichever available source can answer its current question. For example, it can search Sourcegraph for a consumer, Jira for competing acceptance criteria, Confluence for a dated decision, Slack for a later reply, or Glean for records across those systems. Jira and Confluence share an Atlassian MCP connection; select the tools and access scopes for the products you want. [Configuration and credentials](../../actions/change-risk-review/README.md)
 
 ## Set review priorities
 

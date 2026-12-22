@@ -43,7 +43,11 @@ jobs:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           pr-number: ${{ inputs.pr }}
           brief: ${{ inputs.brief }}
-          sourcegraph-mcp-url: ${{ vars.REVIEW_SOURCEGRAPH_MCP_URL }}
+          mcp-providers: ${{ vars.REVIEW_MCP_PROVIDERS }}
+          github-mcp-token: ${{ secrets.REVIEW_GITHUB_MCP_TOKEN }}
+          atlassian-mcp-credential: ${{ secrets.REVIEW_ATLASSIAN_MCP_CREDENTIAL }}
+          glean-mcp-token: ${{ secrets.REVIEW_GLEAN_MCP_TOKEN }}
+          slack-mcp-token: ${{ secrets.REVIEW_SLACK_MCP_TOKEN }}
           sourcegraph-token: ${{ secrets.REVIEW_SOURCEGRAPH_TOKEN }}
           quint-available: ${{ steps.quint.outputs.available }}
           quint-version: ${{ steps.quint.outputs.version }}

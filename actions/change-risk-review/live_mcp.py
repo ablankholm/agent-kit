@@ -8,27 +8,71 @@ import sys
 from pathlib import Path
 
 
-GITHUB_TOOLS = ("pull_request_read", "get_file_contents", "get_commit", "search_code")
-SOURCEGRAPH_TOOLS = ("keyword_search", "nls_search", "read_file", "list_files", "commit_search", "diff_search")
+DNS_NAME = r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}"
+GITHUB_URL = "https://api.githubcopilot.com/mcp/"
+ATLASSIAN_URL = "https://mcp.atlassian.com/v2/mcp"
+
+# Each entry binds a credential to its provider, tool names and allowed endpoint shape.
+PROVIDERS = {
+    "github": ("REVIEW_GITHUB_MCP_TOKEN", re.escape(GITHUB_URL.rstrip("/")) + "/?",
+               ("pull_request_read", "get_file_contents", "get_commit", "search_code")),
+    "sourcegraph": ("REVIEW_SOURCEGRAPH_TOKEN", "https://" + DNS_NAME + r"/\.api/mcp/?",
+                    ("keyword_search", "nls_search", "read_file", "list_files", "commit_search", "diff_search")),
+    "glean": ("REVIEW_GLEAN_TOKEN", r"https://[a-z0-9-]+-be\.glean\.com/mcp/[A-Za-z0-9_-]+/?",
+              ("search", "read_document", "code_search")),
+    "atlassian": ("REVIEW_ATLASSIAN_CREDENTIAL", re.escape(ATLASSIAN_URL) + r"/?(?:\?tools=all)?",
+                  ("searchJiraIssuesUsingJql", "getJiraIssue", "getJiraBoardIssueData", "getJiraBoardConfig",
+                   "searchConfluence", "getConfluenceContent", "listConfluenceContentVersions",
+                   "getConfluenceContentVersion")),
+    "slack": ("REVIEW_SLACK_TOKEN", r"https://mcp\.slack\.com/mcp/?",
+              ("slack_search_public", "slack_search_public_and_private", "slack_read_channel", "slack_read_thread")),
+}
 
 
-def names(server, tools):
-    return [f"mcp__{server}__{name}" for name in tools]
+def provider_plan(env):
+    requested = json.loads(env.get("REVIEW_MCP_PROVIDERS") or "{}")
+    if not isinstance(requested, dict) or requested.keys() - PROVIDERS.keys():
+        raise ValueError("Unknown MCP provider or invalid provider map")
+    legacy = env.get("SOURCEGRAPH_MCP_URL")
+    if legacy:
+        if "sourcegraph" in requested and (not isinstance(requested["sourcegraph"], dict) or
+                                          requested["sourcegraph"].get("url") != legacy):
+            raise ValueError("Conflicting Sourcegraph endpoints")
+        requested.setdefault("sourcegraph", {"url": legacy})
+    requested.setdefault("github", {"url": GITHUB_URL})
+    servers, allowed, gaps = {}, [], []
+    for provider, config in requested.items():
+        variable, pattern, supported = PROVIDERS[provider]
+        if not isinstance(config, dict) or config.keys() - {"url", "auth", "tools"}:
+            raise ValueError("Invalid MCP provider settings")
+        url = config.get("url")
+        if not isinstance(url, str) or not re.fullmatch(pattern, url):
+            raise ValueError("Invalid MCP provider endpoint")
+        auth = config.get("auth", "basic" if provider == "atlassian" else "bearer")
+        if auth != "bearer" and not (auth == "basic" and provider == "atlassian"):
+            raise ValueError("Unsupported authentication scheme for provider")
+        tools = config.get("tools", list(supported))
+        if (not isinstance(tools, list) or not tools or
+                any(not isinstance(t, str) or t not in supported for t in tools) or len(set(tools)) != len(tools)):
+            raise ValueError("Select named read tools from the provider allowlist")
+        credential = env.get(variable, "")
+        if not credential.strip():
+            gaps.append(f"{provider} MCP was requested but lacked a credential.")
+            continue
+        if any(c.isspace() or not c.isprintable() for c in credential):
+            raise ValueError("Invalid whitespace or control character in MCP credential")
+        headers = {"Authorization": auth.title() + " ${" + variable + "}"}
+        if provider == "github":
+            headers.update({"X-MCP-Readonly": "true", "X-MCP-Tools": ",".join(tools)})
+        elif provider == "atlassian":
+            # Use the documented flat list; individual read tools can be selected without a generic invocation tool.
+            url = ATLASSIAN_URL + "?tools=all"
+        servers[provider] = {"type": "http", "url": url, "headers": headers}
+        allowed.extend(f"mcp__{provider}__{tool}" for tool in tools)
+    return servers, allowed, gaps
 
 
-def settings(directory, url):
-    allowed = names("github", GITHUB_TOOLS)
-    servers = {"github": {
-        "type": "http", "url": "https://api.githubcopilot.com/mcp/",
-        "headers": {"Authorization": "Bearer ${REVIEW_GITHUB_MCP_TOKEN}", "X-MCP-Readonly": "true",
-                    "X-MCP-Tools": ",".join(GITHUB_TOOLS)},
-    }}
-    if url:
-        if not re.fullmatch(r"https://(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}/\.api/mcp/?", url):
-            raise ValueError("Set a trusted HTTPS Sourcegraph instance URL ending in /.api/mcp")
-        servers["sourcegraph"] = {"type": "http", "url": url, "headers": {
-            "Authorization": "Bearer ${REVIEW_SOURCEGRAPH_TOKEN}"}}
-        allowed += names("sourcegraph", SOURCEGRAPH_TOOLS)
+def settings(directory, servers, allowed):
     command = shlex.join([sys.executable, "-I", str(Path(__file__).resolve()), "guard", *allowed])
     policy = {"hooks": {"PreToolUse": [{"matcher": ".*", "hooks": [
         {"type": "command", "command": command, "timeout": 5}]}]}}
@@ -38,7 +82,8 @@ def settings(directory, url):
             json.dump(data, f)
     # The pinned base action sets Claude's cwd to this trusted temporary directory.
     return ("--tools= --strict-mcp-config --mcp-config mcp.json --settings tool-policy.json "
-            "--setting-sources user --permission-mode dontAsk --max-turns 20 --allowedTools " + ",".join(allowed))
+            "--setting-sources user --permission-mode dontAsk --max-turns 20"
+            + (" --allowedTools " + ",".join(allowed) if allowed else ""))
 
 
 def guard(allowed, event):
@@ -56,14 +101,24 @@ if __name__ == "__main__":
     if sys.argv[1:] and sys.argv[1] == "guard":
         sys.exit(guard(sys.argv[2:], sys.stdin.read(1_000_001)))
     mode = os.environ["REVIEW_CONTEXT_MODE"]
+    servers = {}
     if mode == "bundle":
         flags = "--tools= --strict-mcp-config --setting-sources user --permission-mode dontAsk --max-turns 1"
     elif mode == "mcp":
         directory = Path(os.environ["REVIEW_DIRECTORY"]).resolve(strict=True)
         if directory.parent != Path(os.environ["RUNNER_TEMP"]).resolve():
             sys.exit("Invalid runner directory")
-        flags = settings(directory, os.environ.get("SOURCEGRAPH_MCP_URL", ""))
+        servers, allowed, gaps = provider_plan(os.environ)
+        flags = settings(directory, servers, allowed)
+        context_path = directory / "context.json"
+        context = json.loads(context_path.read_text())
+        context["coverage_gaps"].extend(gaps)
+        context_path.write_text(json.dumps(context))
+        with (directory / "prompt.txt").open("a") as prompt:
+            print("\nTrusted MCP configuration:", json.dumps({"configured": list(servers), "gaps": gaps}), file=prompt)
     else:
         sys.exit("Invalid review context mode")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+        for provider in PROVIDERS:
+            print(f"{provider}-enabled={'true' if provider in servers else 'false'}", file=output)
         print(f"claude-args={flags}", file=output)

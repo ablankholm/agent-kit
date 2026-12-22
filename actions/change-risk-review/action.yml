@@ -13,6 +13,15 @@ inputs:
     description: Trusted HTTPS Sourcegraph instance URL ending in /.api/mcp. Use only repository-owned configuration.
   sourcegraph-token:
     description: Read-scoped credential for the configured Sourcegraph instance.
+  mcp-providers:
+    description: Trusted JSON map of named native MCP providers to url, optional named read tools and auth scheme.
+    default: '{}'
+  glean-mcp-token:
+    description: Credential approved for the selected Glean remote MCP server.
+  atlassian-mcp-credential:
+    description: Base64 email and API token for Basic auth, or an approved service key or OAuth token for Bearer auth.
+  slack-mcp-token:
+    description: Eligible Slack OAuth user access token for the approved Slack MCP client and audience.
   pr-number:
     description: Pull request number for workflow_dispatch.
   brief:
@@ -43,7 +52,6 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.github-token }}
         REVIEW_CONTEXT_MODE: ${{ inputs.evidence-bundle-path && 'bundle' || 'mcp' }}
-        SOURCEGRAPH_MCP_URL: ${{ inputs.sourcegraph-mcp-url && inputs.sourcegraph-token && inputs.sourcegraph-mcp-url || '' }}
         PR_NUMBER: ${{ inputs.pr-number }}
         BRIEF: ${{ inputs.brief }}
         BRIEF_PATH: ${{ inputs.brief-path }}
@@ -59,7 +67,13 @@ runs:
       env:
         REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
         REVIEW_CONTEXT_MODE: ${{ inputs.evidence-bundle-path && 'bundle' || 'mcp' }}
-        SOURCEGRAPH_MCP_URL: ${{ inputs.sourcegraph-mcp-url && inputs.sourcegraph-token && inputs.sourcegraph-mcp-url || '' }}
+        SOURCEGRAPH_MCP_URL: ${{ inputs.sourcegraph-mcp-url }}
+        REVIEW_MCP_PROVIDERS: ${{ inputs.mcp-providers }}
+        REVIEW_GITHUB_MCP_TOKEN: ${{ !inputs.evidence-bundle-path && (inputs.github-mcp-token || inputs.github-token) || '' }}
+        REVIEW_SOURCEGRAPH_TOKEN: ${{ !inputs.evidence-bundle-path && (inputs.sourcegraph-mcp-url || fromJSON(inputs.mcp-providers || '{}').sourcegraph) && inputs.sourcegraph-token || '' }}
+        REVIEW_GLEAN_TOKEN: ${{ !inputs.evidence-bundle-path && fromJSON(inputs.mcp-providers || '{}').glean && inputs.glean-mcp-token || '' }}
+        REVIEW_ATLASSIAN_CREDENTIAL: ${{ !inputs.evidence-bundle-path && fromJSON(inputs.mcp-providers || '{}').atlassian && inputs.atlassian-mcp-credential || '' }}
+        REVIEW_SLACK_TOKEN: ${{ !inputs.evidence-bundle-path && fromJSON(inputs.mcp-providers || '{}').slack && inputs.slack-mcp-token || '' }}
       run: python3 -I "$GITHUB_ACTION_PATH/live_mcp.py"
     - id: review
       if: steps.prepare.outputs.ready == 'true'
@@ -69,8 +83,11 @@ runs:
         CLAUDE_WORKING_DIR: ${{ steps.prepare.outputs.directory }}
         ACTIONS_STEP_DEBUG: 'false'
         ENABLE_TOOL_SEARCH: 'false'
-        REVIEW_GITHUB_MCP_TOKEN: ${{ !inputs.evidence-bundle-path && (inputs.github-mcp-token || inputs.github-token) || '' }}
-        REVIEW_SOURCEGRAPH_TOKEN: ${{ !inputs.evidence-bundle-path && inputs.sourcegraph-mcp-url && inputs.sourcegraph-token || '' }}
+        REVIEW_GITHUB_MCP_TOKEN: ${{ steps.configure.outputs.github-enabled == 'true' && (inputs.github-mcp-token || inputs.github-token) || '' }}
+        REVIEW_SOURCEGRAPH_TOKEN: ${{ steps.configure.outputs.sourcegraph-enabled == 'true' && inputs.sourcegraph-token || '' }}
+        REVIEW_GLEAN_TOKEN: ${{ steps.configure.outputs.glean-enabled == 'true' && inputs.glean-mcp-token || '' }}
+        REVIEW_ATLASSIAN_CREDENTIAL: ${{ steps.configure.outputs.atlassian-enabled == 'true' && inputs.atlassian-mcp-credential || '' }}
+        REVIEW_SLACK_TOKEN: ${{ steps.configure.outputs.slack-enabled == 'true' && inputs.slack-mcp-token || '' }}
       with:
         anthropic_api_key: ${{ inputs.anthropic-api-key }}
         prompt_file: ${{ steps.prepare.outputs.directory }}/prompt.txt

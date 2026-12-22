@@ -1,10 +1,36 @@
 # Headless Change Risk Review
 
-The default review runs Claude with the trusted skill, exact PR revisions and read-only MCP tools. The agent reads the PR through GitHub MCP. When configured, it chooses cross-repository searches through Sourcegraph MCP and can open the matching files. Select a clean, ephemeral runner with Python 3 and GitHub CLI. Run only for same-repository PRs targeting the trusted default branch. Manual dispatch uses the GitHub API to validate the target and its revisions.
+The action gives Claude the pinned skill, the PR target and approved read-only MCP connections. The agent chooses its searches and follow-up reads. Use a clean ephemeral runner and trusted default-branch settings. On manual dispatch the action checks PR eligibility and revisions before launching the agent.
 
-Map the approved model key to `anthropic-api-key`. Configure a GitHub MCP credential with read access to the approved repository through `github-mcp-token` when the job token cannot authenticate to your GitHub MCP endpoint. To enable Sourcegraph, set `sourcegraph-mcp-url` to the trusted HTTPS endpoint ending in `/.api/mcp` and map `sourcegraph-token` to an approved read credential. Scope the identity to repositories whose content the model provider and review audience may receive. The example uses repository variables and secrets, so each organization chooses its own mappings. [Sourcegraph MCP tool reference](https://sourcegraph.com/changelog/mcp-curated-default-tools)
+Map an approved model credential to `anthropic-api-key`. GitHub MCP uses `github-mcp-token` or the job’s resolved `github-token`. Optional providers each use a separate secret. Only grant access to source material that the model provider and PR audience may receive.
 
-An explicit `evidence-bundle-path` selects the earlier single-turn bundled review. That mode uses collected passages and bounded changed-file snapshots. The default live mode lets the agent follow clues through its enabled MCPs. Keep secret inputs out of briefs, reports and logs. Supply both Sourcegraph settings or omit both.
+## Configure context providers
+
+Pass the trusted JSON object in `mcp-providers` from an Actions variable such as `REVIEW_MCP_PROVIDERS`. Include only endpoints approved for your organization. Supply credentials separately using Actions secrets. Never put credentials, PR-selected endpoints or commands in this JSON. For each entry, choose a credential valid for that specific remote MCP service. A token for a different API or a Slack notification webhook may be unusable here.
+
+| JSON key | Action secret input | Context |
+| --- | --- | --- |
+| `atlassian` | `atlassian-mcp-credential` | Jira issues and Confluence pages |
+| `glean` | `glean-mcp-token` | Indexed records visible to the Glean identity |
+| `slack` | `slack-mcp-token` | Conversations visible to the Slack identity |
+| `sourcegraph` | `sourcegraph-token` | Indexed repositories and revision-specific file reads |
+
+Example of a trusted `mcp-providers` value:
+
+```json
+{
+  "atlassian": {"url": "https://mcp.atlassian.com/v2/mcp", "auth": "bearer"},
+  "glean": {"url": "https://example-be.glean.com/mcp/default"},
+  "slack": {"url": "https://mcp.slack.com/mcp"},
+  "sourcegraph": {"url": "https://example.sourcegraphcloud.com/.api/mcp"}
+}
+```
+
+Use the Glean endpoint issued by your tenant administrator and an MCP-scoped credential. For Slack, use an approved OAuth credential with the required search or history scopes. The Atlassian example expects a bearer credential authorized for its v2 MCP endpoint. Grant Jira and Confluence permissions separately to the identity as needed. Supplying an existing Jira REST credential does not establish that it can authenticate to Atlassian MCP. [Glean MCP authentication](https://docs.glean.com/administration/platform/mcp/about) · [Slack MCP authentication](https://docs.slack.dev/ai/slack-mcp-server/) · [Atlassian service account authentication](https://support.atlassian.com/atlassian-ai-gateway/docs/authenticate-with-a-service-account/)
+
+If the secret for an optional provider is unset or blank, its server and tool permissions are omitted. A supplied secret with no configured endpoint also leaves the provider disabled. An optional `tools` array narrows a connection to named reads, for example `["searchConfluence", "getConfluenceContent"]` for Confluence alone. A nonblank secret enables an authentication attempt; an expired token or restricted identity can still cause a read to fail. The review records consequential gaps and uses other authorized sources when possible. The order of entries gives no provider priority.
+
+An explicit `evidence-bundle-path` selects the earlier single-turn bundled review. That mode uses collected passages and bounded changed-file snapshots. The default live mode lets the agent follow clues through its enabled MCPs. Keep secret inputs out of briefs, reports and logs.
 
 Read the verdict and findings on the PR by adding the [publisher job](../../examples/change-risk-review/pr-review.yml) after the review job. It uses the JSON artifact as input and keeps the review visible after the download expires.
 

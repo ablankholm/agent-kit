@@ -25,7 +25,7 @@ Tell the agent what you want to get done in your own words. If you already know 
 - **Find assignments.** For a request such as “Which mandatory courses do I still need to complete?”, start with the learner’s authorized learning system, email or work chat. Connect only the sources needed for the request. [Assignment discovery](skills/training-companion/SKILL.md#preflight-for-finding-assignments)
 - **Open a live course.** Google Chrome on macOS is the tested setup for EasyLlama and KnowBe4. Walk the learner through connecting their signed-in browser profile and verify control in a disposable tab before opening an assignment. [Browser setup](skills/training-companion/SKILL.md#connect-a-course-tab)
 - **Resume or report.** Use the learner’s private skill data folder. Match the learner and provider account before reading a saved checkpoint or report. [Run instructions](skills/training-companion/SKILL.md#run-the-plan)
-- **ZIP installation.** Extract it to `~/.agents/skills/training-companion/` for personal use or `.agents/skills/training-companion/` for a single project. The folder should contain `SKILL.md`. In Codex CLI, select it with `/skills` or invoke `$training-companion`.
+- **ZIP installation.** Extract it to `~/.agents/skills/training-companion/` for personal use or `.agents/skills/training-companion/` for a single project. The folder should contain `SKILL.md`. Open a fresh Codex chat and use the setup prompt above.
 
 ## For maintainers
 

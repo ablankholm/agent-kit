@@ -1,0 +1,9 @@
+{
+  "name": "change-risk-review",
+  "version": "0.1.0",
+  "description": "Review shipping risk by tracing user outcomes across intent, implementation, tests and rollout guidance.",
+  "author": {
+    "name": "Anders Blankholm",
+    "url": "https://github.com/ablankholm"
+  }
+}

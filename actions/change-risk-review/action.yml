@@ -1,0 +1,62 @@
+name: Change Risk Review
+description: Review a same-repository PR using Claude and a bounded, read-only evidence bundle.
+inputs:
+  anthropic-api-key:
+    required: true
+    description: Consumer-owned Anthropic API key.
+  github-token:
+    default: ${{ github.token }}
+    description: Token with contents and pull-requests read access.
+  pr-number:
+    description: Pull request number for workflow_dispatch.
+  brief:
+    description: Optional trusted plain-English or YAML brief.
+  brief-path:
+    description: Optional trusted brief file relative to the trusted workspace checkout.
+  quint-available:
+    default: 'false'
+    description: Availability output of trusted Quint setup.
+  quint-version:
+    description: Verified CLI version from setup.
+  quint-reason:
+    default: opted_out
+    description: Reason output of trusted Quint setup.
+  model-result-path:
+    description: Absolute path under runner.temp to a bounded, source-mapped result from a trusted earlier step.
+outputs:
+  report-path:
+    description: Absolute path of the advisory report JSON.
+    value: ${{ steps.prepare.outputs.directory }}/report.json
+runs:
+  using: composite
+  steps:
+    - id: prepare
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ inputs.pr-number }}
+        BRIEF: ${{ inputs.brief }}
+        BRIEF_PATH: ${{ inputs.brief-path }}
+        MODEL_RESULT_PATH: ${{ inputs.model-result-path }}
+        QUINT_AVAILABLE: ${{ inputs.quint-available }}
+        QUINT_VERSION: ${{ inputs.quint-version }}
+        QUINT_REASON: ${{ inputs.quint-reason }}
+      run: python3 -I "$GITHUB_ACTION_PATH/review.py" prepare
+    - id: review
+      if: steps.prepare.outputs.ready == 'true'
+      uses: anthropics/claude-code-action/base-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
+      env:
+        NODE_VERSION: '22.16.0'
+        CLAUDE_WORKING_DIR: ${{ steps.prepare.outputs.directory }}
+        ACTIONS_STEP_DEBUG: 'false'
+      with:
+        anthropic_api_key: ${{ inputs.anthropic-api-key }}
+        prompt_file: ${{ steps.prepare.outputs.directory }}/prompt.txt
+        claude_args: '--tools= --strict-mcp-config --setting-sources user --permission-mode dontAsk --max-turns 1'
+        show_full_output: 'false'
+    - if: steps.prepare.outputs.ready == 'true'
+      shell: bash
+      env:
+        REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
+        EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+      run: python3 -I "$GITHUB_ACTION_PATH/review.py" report

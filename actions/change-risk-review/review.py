@@ -150,7 +150,8 @@ Start from the target and exact revisions below. All authorized context MCPs are
 for the open question, irrespective of provider order. Choose your own searches, follow clues,
 and read original source passages. A tool listing does not establish access: record material
 failed lookups, missing revisions and unanswered questions. Check both pinned revisions for
-changed behavior. Return one JSON report as specified in the skill. Cite immutable file
+changed behavior. Return only the JSON object specified in the skill, without surrounding
+text or Markdown. Include shipping_judgment and a summary_line per finding. Cite immutable file
 locations at their actual repository and revision, including line numbers. A code search
 in a different repository must name that repository. Reserve external:<id> for registered
 bundle records. Do not run candidate code, write to services or publish the review.
@@ -301,14 +302,14 @@ def report(directory):
     if raw.startswith("```json\n") and raw.endswith("\n```"):
         raw = raw[8:-4]
     review = json.loads(raw)
-    if (review.get("schema_version") != 1 or
+    if (not isinstance(review, dict) or review.get("schema_version") != 1 or
             review.get("verdict") not in ("material_findings", "no_material_finding", "insufficient_evidence") or
             not all(isinstance(review.get(k), list) for k in ("findings", "inquiries", "coverage_gaps"))):
         raise ValueError("Runner returned an invalid advisory report")
     context = json.loads((directory / "context.json").read_text())
     if review.get("reviewed_scope") != context["reviewed_scope"]:
         raise ValueError("The report targeted different revisions")
-    if bool(review["findings"]) != (review["verdict"] == "material_findings"):
+    if len(review["findings"]) > 5 or bool(review["findings"]) != (review["verdict"] == "material_findings"):
         raise ValueError("Verdict disagrees with findings")
     judgment = review.get("shipping_judgment")
     if not isinstance(judgment, str) or not judgment.strip() or len(judgment) > 120 or "\n" in judgment:
@@ -318,14 +319,50 @@ def report(directory):
         summary = finding.get("summary_line")
         if not isinstance(summary, str) or not summary.strip() or len(summary) > 220 or "\n" in summary:
             raise ValueError("Each finding needs a standalone summary line of at most 220 characters")
+        for field in ("title", "observable_outcome", "resolution_or_check"):
+            if not isinstance(finding.get(field), str) or not finding[field].strip():
+                raise ValueError("Incomplete finding")
         for citation in finding.get("evidence", []):
             source = citation.get("source")
             if isinstance(source, str) and source.startswith("external:"):
                 if source not in ids or ids[source] != citation.get("revision"):
                     raise ValueError("Unknown or stale external evidence citation")
     context["coverage_gaps"] = list(dict.fromkeys(context["coverage_gaps"] + review["coverage_gaps"]))
+    review.pop("review_unavailable", None)
     review.update(context)
     (directory / "report.json").write_text(json.dumps(review, indent=2) + "\n")
+
+
+def finish_review(directory):
+    outcome = os.environ["REVIEW_OUTCOME"]
+    if outcome == "success":
+        try:
+            report(directory)
+            return
+        except (ValueError, KeyError, TypeError, AttributeError, StopIteration, FileNotFoundError, IsADirectoryError):
+            reason = "The reviewer did not return a valid report for these revisions."
+    elif outcome == "skipped":
+        reason = "The reviewer has no configured provider key."
+    else:
+        reason = "The agent could not complete the review. Check provider access and usage limits."
+
+    # Only use trusted context here. A failed turn may contain partial findings or sensitive errors.
+    context = json.loads((directory / "context.json").read_text())
+    fallback = {
+        "schema_version": 1,
+        "reviewed_scope": context["reviewed_scope"],
+        "quint": context["quint"],
+        "verdict": "insufficient_evidence",
+        "review_unavailable": True,
+        "shipping_judgment": "Change Risk Review was unavailable.",
+        "findings": [],
+        "inquiries": [],
+        "coverage_gaps": [reason, *context["coverage_gaps"]],
+    }
+    (directory / "report.json").write_text(json.dumps(fallback, indent=2) + "\n")
+    print(f"::warning::Change Risk Review unavailable. {reason}")
+    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as summary:
+        print(f"**Change Risk Review unavailable.** {reason}", file=summary)
 
 
 if __name__ == "__main__":
@@ -333,7 +370,7 @@ if __name__ == "__main__":
             if sys.argv[1] == "prepare" else Path(os.environ["REVIEW_DIRECTORY"]))
     try:
         if sys.argv[1] == "report":
-            report(work)
+            finish_review(work)
         elif sys.argv[1] == "prepare":
             try:
                 prepare(work)

@@ -34,6 +34,8 @@ An explicit `evidence-bundle-path` selects the earlier single-turn bundled revie
 
 Read the verdict and findings on the PR by adding the [publisher job](../../examples/change-risk-review/pr-review.yml) after the review job. It uses the JSON artifact as input and keeps the review visible after the download expires.
 
+If the agent is unavailable, exceeds its budget or returns an unusable report, the action records an Actions warning and writes an `insufficient_evidence` report with `review_unavailable: true` and no findings. The [publisher's fail-on setting](../publish-change-risk-review/README.md#choose-when-to-fail-the-publisher-check) controls whether review outcomes fail its check. The default is advisory.
+
 ## Brief and Quint inputs
 
 Supply optional plain English or YAML using either `brief` or `brief-path`. Paths resolve in the consumer workspace. Check out only trusted workflow content there before using `brief-path`. Keep source scopes and subgoals ordered. Unavailable external sources become coverage gaps.

@@ -15,6 +15,8 @@ class ReviewTest(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
         self.repo = "example/catalog"
+        self.finding = {"title": "Saved changes disappear", "observable_outcome": "Edits are lost on reload.",
+                        "resolution_or_check": "Reload a saved edit."}
         default = {"repo": {"full_name": self.repo}, "ref": "main"}
         self.pr = {"number": 3, "base": dict(default, sha="a" * 40),
                    "head": dict(default, sha="b" * 40)}
@@ -50,6 +52,35 @@ class ReviewTest(unittest.TestCase):
         self.assertIn("Sourcegraph MCP", prompt)
         self.assertNotIn("untrusted prose marker", prompt)
         self.assertIn(self.pr["head"]["sha"], prompt)
+
+    def test_provider_failure_or_invalid_result_keeps_only_trusted_evidence(self):
+        trace = self.root / "trace.json"
+        summary = self.root / "summary"
+        context = {"reviewed_scope": {"head": self.pr["head"]["sha"]}, "coverage_gaps": ["Initial gap"],
+                   "quint": {"status": "executed", "result": "counterexample"}}
+        (self.root / "context.json").write_text(json.dumps(context))
+        incomplete = {"schema_version": 1, "verdict": "material_findings", "inquiries": [],
+                      "shipping_judgment": "Check saved edits.", "findings": [{"summary_line": "Edits vanish."}],
+                      **context}
+        (self.root / "citation-ids.json").write_text("{}")
+        for outcome, trace_data in [
+            ("failure", "sensitive provider error"),
+            ("skipped", ""),
+            ("success", '[{"type":"result","subtype":"error_max_turns","result":"sensitive text"}]'),
+            ("success", '[{"type":"result","subtype":"success","result":"malformed"}]'),
+            ("success", json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(incomplete)}])),
+        ]:
+            trace.write_text(trace_data)
+            with patch.dict(os.environ, REVIEW_OUTCOME=outcome, EXECUTION_FILE=str(trace),
+                            GITHUB_STEP_SUMMARY=str(summary)):
+                review.finish_review(self.root)
+            saved = json.loads((self.root / "report.json").read_text())
+            self.assertEqual(saved["verdict"], "insufficient_evidence")
+            self.assertTrue(saved["review_unavailable"])
+            self.assertEqual(saved["findings"], [])
+            self.assertEqual(saved["quint"], context["quint"])
+            self.assertIn("unavailable", summary.read_text())
+            self.assertNotIn("sensitive", summary.read_text() + json.dumps(saved))
 
     def test_empty_compare_preserves_pinned_scope(self):
         with patch.object(review, "api", return_value={"files": []}), self.assertRaises(review.EvidenceUnavailable):
@@ -112,7 +143,8 @@ class ReviewTest(unittest.TestCase):
         trace = self.root / "trace.json"
         response = {"schema_version": 1, "shipping_judgment": "The upgrade check covers new accounts only.", "verdict": "material_findings", "inquiries": [], **context}
         for key, revision in [("external:E1", "v1"), ("external:missing", "v2")]:
-            response["findings"] = [{"summary_line": "Users lose their saved changes on reload.", "evidence": [{"source": key, "revision": revision}]}]
+            response["findings"] = [{**self.finding, "summary_line": "Users lose their saved changes on reload.",
+                                     "evidence": [{"source": key, "revision": revision}]}]
             trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
             with patch.dict(os.environ, EXECUTION_FILE=str(trace)), self.assertRaises(ValueError):
                 review.report(self.root)
@@ -124,13 +156,17 @@ class ReviewTest(unittest.TestCase):
         trace = self.root / "trace.json"
         response = {"schema_version": 1, "shipping_judgment": "The upgrade check covers new accounts only.", "verdict": "material_findings", "inquiries": [], **context}
         for summary in (None, "", "a" * 221, "two\nlines", "Editors lose unsaved changes on reload."):
-            response["findings"] = [{"summary_line": summary}]
+            response["findings"] = [{**self.finding, "summary_line": summary}]
             trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
             with patch.dict(os.environ, EXECUTION_FILE=str(trace)):
                 if summary == "Editors lose unsaved changes on reload.":
-                    review.report(self.root)
+                    response["review_unavailable"] = True
+                    trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
+                    with patch.dict(os.environ, REVIEW_OUTCOME="success"):
+                        review.finish_review(self.root)
                     saved = json.loads((self.root / "report.json").read_text())
                     self.assertEqual(saved["findings"], response["findings"])
+                    self.assertNotIn("review_unavailable", saved)
                 else:
                     with self.assertRaisesRegex(ValueError, "standalone summary"):
                         review.report(self.root)

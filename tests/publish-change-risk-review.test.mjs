@@ -59,9 +59,50 @@ function fixture() {
   }
   return {
     pr, pages, files, posted,
-    run: (report, sourceLinks) => publish({ report, repo, number, defaultBranch, runId, api, sourceLinks }),
+    run: (report, sourceLinks, failOn) => publish({ report, repo, number, defaultBranch, runId, api, sourceLinks, failOn }),
   };
 }
+
+test('only trusted policy can fail the check, and only after the comment review', async () => {
+  for (const mode of ['never', 'findings', 'unavailable', 'findings-or-unavailable']) {
+    const f = fixture();
+    const report = input();
+    report.failOn = 'never';
+    const run = () => f.run(report, {}, mode);
+    const verify = async () => {
+      if (mode === 'findings' || mode === 'findings-or-unavailable') {
+        await assert.rejects(run(), /material findings/);
+      } else {
+        await run();
+      }
+    };
+    await verify();
+    assert.equal(f.posted[0].event, 'COMMENT');
+    f.pages[0].push({ ...f.posted[0], user: { login: 'github-actions[bot]' } });
+    await verify();
+    assert.equal(f.posted.length, 1);
+    await fixture().run(input('no_material_finding'), {}, mode);
+  }
+});
+
+test('an outage never creates a thread and fails only on explicit opt-in', async () => {
+  const f = fixture();
+  const report = { ...input('insufficient_evidence'), review_unavailable: true };
+  await f.run(report);
+  await f.run(report, {}, 'findings');
+  for (const mode of ['unavailable', 'findings-or-unavailable']) {
+    await assert.rejects(f.run(report, {}, mode), /could not reach a verdict/);
+  }
+  await assert.rejects(f.run(report, {}, 'typo'), /Invalid fail-on/);
+  assert.deepEqual(f.posted, []);
+});
+
+test('an outdated finding cannot trip a findings check', async () => {
+  const f = fixture();
+  f.pr.head.sha = '4'.repeat(40);
+  await f.run(input(), {}, 'findings');
+  assert.deepEqual(f.posted, []);
+});
 
 test('one advisory review has a compact overview and line comments for anchored findings', async () => {
   const f = fixture();

@@ -76,7 +76,8 @@ runs:
         REVIEW_SLACK_TOKEN: ${{ !inputs.evidence-bundle-path && fromJSON(inputs.mcp-providers || '{}').slack && inputs.slack-mcp-token || '' }}
       run: python3 -I "$GITHUB_ACTION_PATH/live_mcp.py"
     - id: review
-      if: steps.prepare.outputs.ready == 'true'
+      if: steps.prepare.outputs.ready == 'true' && inputs.anthropic-api-key != ''
+      continue-on-error: true
       uses: anthropics/claude-code-action/base-action@4411a9e9b0283becf4b924f7bce360fd7756c78c
       env:
         NODE_VERSION: '22.16.0'
@@ -98,4 +99,5 @@ runs:
       env:
         REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
         EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        REVIEW_OUTCOME: ${{ steps.review.outcome }}
       run: python3 -I "$GITHUB_ACTION_PATH/review.py" report

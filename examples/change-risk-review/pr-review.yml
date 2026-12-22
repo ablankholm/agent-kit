@@ -71,5 +71,6 @@ jobs:
     steps:
       - uses: ablankholm/agent-kit/actions/publish-change-risk-review@REVIEWED_COMMIT_SHA
         with:
+          fail-on: never
           pr-number: ${{ inputs.pr }}
           approved-source-links: ${{ vars.REVIEW_APPROVED_SOURCE_LINKS || '{}' }}

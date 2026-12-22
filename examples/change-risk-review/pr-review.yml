@@ -54,3 +54,14 @@ jobs:
           path: ${{ steps.review.outputs.report-path }}
           if-no-files-found: error
           retention-days: 1
+
+  publish:
+    needs: review
+    runs-on: ${{ vars.CHANGE_RISK_REVIEW_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: ablankholm/agent-kit/actions/publish-change-risk-review@REVIEWED_COMMIT_SHA
+        with:
+          pr-number: ${{ inputs.pr }}

@@ -28,6 +28,11 @@
       "description": "Claude Code kubectl guard with explicit mutation targets, exact context/server trust exceptions, safe read pipelines and installation diagnostics. Native permissions remain in force.",
       "category": "development",
       "tags": ["kubernetes", "kubectl", "hooks", "permissions"]
+    },
+    {
+      "name": "change-risk-review",
+      "source": "./plugins/change-risk-review",
+      "description": "Review shipping risk by tracing user outcomes across intent, implementation, tests and rollout guidance."
     }
   ]
 }

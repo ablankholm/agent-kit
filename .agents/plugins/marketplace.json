@@ -13,6 +13,18 @@
       "source": { "source": "local", "path": "./plugins/training-companion" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
       "category": "Productivity"
+    },
+    {
+      "name": "change-risk-review",
+      "source": {
+        "source": "local",
+        "path": "./plugins/change-risk-review"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Development"
     }
   ]
 }

@@ -1,0 +1,18 @@
+name: Set up Quint
+description: Make a trusted exact Quint CLI available to later steps in this job.
+inputs:
+  enabled:
+    description: Set to the literal true in trusted caller configuration to enable setup.
+    default: 'false'
+  version:
+    description: Exact stable CLI version approved by the caller. Required when enabled.
+outputs:
+  available:
+    description: Either true or false.
+  version:
+    description: Verified CLI version, empty when unavailable.
+  reason:
+    description: Short setup outcome, independent of any model check.
+runs:
+  using: node24
+  main: setup.mjs

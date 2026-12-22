@@ -6,6 +6,8 @@ Use an ephemeral, clean Linux runner with Python 3, GitHub CLI, outbound GitHub 
 
 Claude receives trusted skill instructions from the action package and the evidence as data. It runs once in a fresh temporary directory with tools disabled. Keep runner settings under trusted control and disable debug logging. Use a fresh job without earlier candidate execution or credential-bearing local configuration. The action writes an advisory JSON file and exposes its absolute path as `report-path`. Limit access to the report to readers authorized for all included evidence. For a private brief, use a trusted file and the `brief-path` input, since GitHub may display inline `with` values in workflow logs. Upload only the report, never the working directory or Claude's execution file.
 
+Read the verdict and findings on the PR by adding the [publisher job](../../examples/change-risk-review/pr-review.yml) after the review job. It uses the JSON artifact as input and keeps the review visible after the download expires.
+
 ## Brief and Quint inputs
 
 Supply optional plain English or YAML using either `brief` or `brief-path`. Paths resolve in the consumer workspace. Check out only trusted workflow content there before using `brief-path`. Keep source scopes and subgoals ordered. Unavailable external sources become coverage gaps.

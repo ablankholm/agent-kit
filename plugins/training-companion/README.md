@@ -1,6 +1,6 @@
 # Training Companion
 
-Training Companion helps you finish repeat workplace training. Give it your training tab or course list, choose how many courses to run together, and it keeps them moving. It brings you the questions and documents that need you and gives you a private completion report. If you don’t know what’s due, you can ask it to check.
+Training Companion reads your training dashboard so you can choose which assignments to finish and how many to work through together. It brings you the questions and documents that need you and gives you a private completion report. If you don’t know what’s due, you can ask it to check.
 
 Use at your own risk. Provided without warranties. You’re responsible for reviewing answers and deciding what to sign.
 

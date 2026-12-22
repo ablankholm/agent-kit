@@ -1,6 +1,8 @@
 # Publish a Change Risk Review
 
-The publisher adds an advisory review to the PR’s Conversation tab. Reviewers can read the verdict, affected users, observable outcomes, recommended checks and evidence gaps there. A link leads to the workflow run for the supporting JSON. Each review identifies the commit it covers.
+The Conversation tab shows one short verdict and the main concern. Each actionable finding with a verified changed line gets its own native review thread. Reply to it, ask for a change or resolve it independently. One concern can span a range of lines. If another location shows the same issue, the thread links to that location. Findings without a verified line stay as brief entries in the overview.
+
+Comments explain the observed behavior, the user impact under the relevant conditions and the next check. The JSON retains the evidence classification and full rationale. Clean and inconclusive reviews distinguish the verdict and show material coverage gaps.
 
 Use the [example workflow](../../examples/change-risk-review/pr-review.yml) to run the publisher in a separate job after the read-only reviewer. Give only the publishing job `pull-requests: write`. Use a clean Linux runner with Node.js and GitHub CLI. The publisher uses the job’s GitHub token and needs no provider key or checkout.
 

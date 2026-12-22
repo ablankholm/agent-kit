@@ -12,13 +12,15 @@ The [example workflow](pr-review.yml) runs Change Risk Review on an opened or up
 
 The separate [publisher](../../actions/publish-change-risk-review/README.md) uses `pull-requests: write` to submit a comment review. It gets the report from the same run. The model job retains read-only access. Before enabling publication, make sure the PR audience can see the evidence and brief reflected in the summary.
 
-## Connect external decisions
+## Connect read-only MCPs
 
-Set the optional source inputs for your organization in the [knowledge collector setup guide](../../actions/collect-knowledge-evidence/README.md). You can enable Jira, Confluence, Glean or Slack independently. Use repository variables for trusted scopes and map secrets from your own service identities. A scoped board and backlog can reveal decisions that nobody linked in the PR.
+Set the repository variable `REVIEW_MCP_PROVIDERS` to the trusted endpoint configuration for the services your team uses. Map each corresponding Actions secret in the workflow. A provider is registered only when its endpoint is configured and its credential is present. An omitted secret leaves that provider and its tools out of the session. Existing organization secrets can be mapped directly to action inputs if this repository has access to them.
+
+The agent chooses whichever available source can answer its current question. For example, it can search Sourcegraph for a consumer, Jira for competing acceptance criteria, Confluence for a dated decision, Slack for a later reply, or Glean for records across those systems. Jira and Confluence share an Atlassian MCP connection; select the tools and access scopes for the products you want. [Configuration and credentials](../../actions/change-risk-review/README.md)
 
 ## Set review priorities
 
-The default review needs only the PR. Supply a plain-English or YAML brief to prioritize a goal, ordered subgoals and ordered evidence scopes. For example, ask “Can someone who saved a report before this change still open it after rollout?” For non-sensitive priorities, pass it inline with `brief`. GitHub may display inline inputs in logs. Use `brief-path` for a file from a trusted checkout. Keep tooling policy and access decisions in the workflow. Source hints in a brief do not grant access to external systems. The example uses an API evidence bundle and records coverage gaps. [Brief format](../../plugins/change-risk-review/skills/change-risk-review/references/brief.md)
+The default review needs only the PR. Supply a plain-English or YAML brief to prioritize a goal, ordered subgoals and ordered evidence scopes. For example, ask “Can someone who saved a report before this change still open it after rollout?” For non-sensitive priorities, pass it inline with `brief`. GitHub may display inline inputs in logs. Use `brief-path` for a file from a trusted checkout. Keep tooling policy and access decisions in the workflow. Source hints in a brief do not grant access to external systems. The agent reports consequential gaps when a source cannot be read. [Brief format](../../plugins/change-risk-review/skills/change-risk-review/references/brief.md)
 
 ## Decide whether to model a sequence
 

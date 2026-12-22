@@ -12,6 +12,7 @@ subgoals:
   - "Identify the smallest check or decision that would change shipping confidence."
 use_quint: ask
 sources:
+  - {type: sourcegraph, scope: repo, selector: "example/catalog-client", look_for: "Consumers of the changed contract"}
   - {type: confluence, scope: space, url: "https://confluence.example.com/wiki/spaces/PRODUCT", look_for: "Approved decisions and rollout guidance"}
   - {type: jira, scope: board, url: "https://jira.example.com/board/42", look_for: "Related work and ownership"}
   - {type: jira, scope: epic, url: "https://jira.example.com/browse/PROJ-123", look_for: "Requirements and acceptance criteria"}

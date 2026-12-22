@@ -1,10 +1,36 @@
 # Headless Change Risk Review
 
-Run this action from a trusted default-branch workflow on `pull_request_target`, or dispatch the workflow on that branch with `pr-number`. It accepts same-repository PRs targeting the default branch. Filter forks at the job level before allocating a runner. Pin this action by full commit SHA.
+The action gives Claude the pinned skill, the PR target and approved read-only MCP connections. The agent chooses its searches and follow-up reads. Use a clean ephemeral runner and trusted default-branch settings. On manual dispatch the action checks PR eligibility and revisions before launching the agent.
 
-Use an ephemeral, clean Linux runner with Python 3, GitHub CLI, outbound GitHub and Anthropic access, and the standard GitHub Actions tools. Grant the job only `contents: read` and `pull-requests: read`. Pass a consumer-owned Anthropic key as `anthropic-api-key`. The optional `github-token` defaults to the job token. The action fetches a bounded PR description and up to 16 changed files at their exact base and head revisions, with a 100,000-byte combined file-content budget. It sends this evidence and the brief to Anthropic. Use only where disclosure to that provider is approved. It records omissions in the report.
+Map an approved model credential to `anthropic-api-key`. GitHub MCP uses `github-mcp-token` or the job’s resolved `github-token`. Optional providers each use a separate secret. Only grant access to source material that the model provider and PR audience may receive.
 
-Claude receives trusted skill instructions from the action package and the evidence as data. It runs once in a fresh temporary directory with tools disabled. Keep runner settings under trusted control and disable debug logging. Use a fresh job without earlier candidate execution or credential-bearing local configuration. The action writes an advisory JSON file and exposes its absolute path as `report-path`. Limit access to the report to readers authorized for all included evidence. For a private brief, use a trusted file and the `brief-path` input, since GitHub may display inline `with` values in workflow logs. Upload only the report, never the working directory or Claude's execution file.
+## Configure context providers
+
+Pass the trusted JSON object in `mcp-providers` from an Actions variable such as `REVIEW_MCP_PROVIDERS`. Include only endpoints approved for your organization. Supply credentials separately using Actions secrets. Never put credentials, PR-selected endpoints or commands in this JSON. For each entry, choose a credential valid for that specific remote MCP service. A token for a different API or a Slack notification webhook may be unusable here.
+
+| JSON key | Action secret input | Context |
+| --- | --- | --- |
+| `atlassian` | `atlassian-mcp-credential` | Jira issues and Confluence pages |
+| `glean` | `glean-mcp-token` | Indexed records visible to the Glean identity |
+| `slack` | `slack-mcp-token` | Conversations visible to the Slack identity |
+| `sourcegraph` | `sourcegraph-token` | Indexed repositories and revision-specific file reads |
+
+Example of a trusted `mcp-providers` value:
+
+```json
+{
+  "atlassian": {"url": "https://mcp.atlassian.com/v2/mcp", "auth": "bearer"},
+  "glean": {"url": "https://example-be.glean.com/mcp/default"},
+  "slack": {"url": "https://mcp.slack.com/mcp"},
+  "sourcegraph": {"url": "https://example.sourcegraphcloud.com/.api/mcp"}
+}
+```
+
+Use the Glean endpoint issued by your tenant administrator and an MCP-scoped credential. For Slack, use an approved OAuth credential with the required search or history scopes. The Atlassian example expects a bearer credential authorized for its v2 MCP endpoint. Grant Jira and Confluence permissions separately to the identity as needed. Supplying an existing Jira REST credential does not establish that it can authenticate to Atlassian MCP. [Glean MCP authentication](https://docs.glean.com/administration/platform/mcp/about) · [Slack MCP authentication](https://docs.slack.dev/ai/slack-mcp-server/) · [Atlassian service account authentication](https://support.atlassian.com/atlassian-ai-gateway/docs/authenticate-with-a-service-account/)
+
+If the secret for an optional provider is unset or blank, its server and tool permissions are omitted. A supplied secret with no configured endpoint also leaves the provider disabled. An optional `tools` array narrows a connection to named reads, for example `["searchConfluence", "getConfluenceContent"]` for Confluence alone. A nonblank secret enables an authentication attempt; an expired token or restricted identity can still cause a read to fail. The review records consequential gaps and uses other authorized sources when possible. The order of entries gives no provider priority.
+
+An explicit `evidence-bundle-path` selects the earlier single-turn bundled review. That mode uses collected passages and bounded changed-file snapshots. The default live mode lets the agent follow clues through its enabled MCPs. Keep secret inputs out of briefs, reports and logs.
 
 Read the verdict and findings on the PR by adding the [publisher job](../../examples/change-risk-review/pr-review.yml) after the review job. It uses the JSON artifact as input and keeps the review visible after the download expires.
 

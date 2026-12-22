@@ -59,7 +59,10 @@ export function anchorsFor(finding, files, scope) {
   const anchors = new Map();
   for (const evidence of finding.evidence) {
     if (typeof evidence?.source !== 'string' || /[\r\n\0]/.test(evidence.source)) continue;
-    const match = /^([0-9a-f]{40}):(.+):([1-9]\d*)(?:-([1-9]\d*))?$/.exec(evidence.source);
+    const repoPrefix = scope.target?.split('#')[0] + '@';
+    const location = scope.target && evidence.source.startsWith(repoPrefix)
+      ? evidence.source.slice(repoPrefix.length) : evidence.source;
+    const match = /^([0-9a-f]{40}):(.+):([1-9]\d*)(?:-([1-9]\d*))?$/.exec(location);
     if (!match || match[1] !== evidence.revision) continue;
     const [, revision, path, start, end = start] = match;
     const side = revision === scope.head ? 'RIGHT' : 'LEFT';

@@ -37,45 +37,18 @@ jobs:
           enabled: ${{ github.event_name == 'workflow_dispatch' && inputs.use_quint || 'false' }}
           version: '0.32.0'
 
-      - id: external
-        continue-on-error: true
-        if: vars.ENABLE_REVIEW_EVIDENCE == 'true' && vars.REVIEW_ATLASSIAN_SITE != ''
-        uses: ablankholm/agent-kit/actions/collect-atlassian-evidence@REVIEWED_COMMIT_SHA
-        with:
-          pr-number: ${{ inputs.pr }}
-          site-url: ${{ vars.REVIEW_ATLASSIAN_SITE }}
-          cloud-id: ${{ vars.REVIEW_ATLASSIAN_CLOUD_ID }}
-          jira-projects: ${{ vars.REVIEW_JIRA_PROJECTS }}
-          jira-board-ids: ${{ vars.REVIEW_BOARD_IDS }}
-          confluence-space-ids: ${{ vars.REVIEW_SPACE_IDS }}
-          search-terms: ${{ vars.REVIEW_SEARCH_TERMS }}
-          jira-user: ${{ vars.REVIEW_JIRA_USER }}
-          jira-token: ${{ secrets.REVIEW_JIRA_TOKEN }}
-          confluence-user: ${{ vars.REVIEW_CONFLUENCE_USER }}
-          confluence-token: ${{ secrets.REVIEW_CONFLUENCE_TOKEN }}
-
-      - id: knowledge
-        if: vars.ENABLE_REVIEW_EVIDENCE == 'true'
-        uses: ablankholm/agent-kit/actions/collect-knowledge-evidence@REVIEWED_COMMIT_SHA
-        with:
-          pr-number: ${{ inputs.pr }}
-          direct-status: ${{ steps.external.outcome }}
-          base-bundle: ${{ steps.external.outputs.bundle-path }}
-          search-terms: ${{ vars.REVIEW_SEARCH_TERMS }}
-          glean-host: ${{ vars.REVIEW_GLEAN_HOST }}
-          glean-token: ${{ secrets.REVIEW_GLEAN_TOKEN }}
-          approved-url-prefixes: ${{ vars.REVIEW_APPROVED_SOURCE_PREFIXES }}
-          slack-token: ${{ secrets.REVIEW_SLACK_TOKEN }}
-          slack-workspace: ${{ vars.REVIEW_SLACK_WORKSPACE }}
-          slack-channel-ids: ${{ vars.REVIEW_SLACK_CHANNEL_IDS }}
-
       - id: review
         uses: ablankholm/agent-kit/actions/change-risk-review@REVIEWED_COMMIT_SHA
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           pr-number: ${{ inputs.pr }}
           brief: ${{ inputs.brief }}
-          evidence-bundle-path: ${{ steps.knowledge.outputs.bundle-path }}
+          mcp-providers: ${{ vars.REVIEW_MCP_PROVIDERS }}
+          github-mcp-token: ${{ secrets.REVIEW_GITHUB_MCP_TOKEN }}
+          atlassian-mcp-credential: ${{ secrets.REVIEW_ATLASSIAN_MCP_CREDENTIAL }}
+          glean-mcp-token: ${{ secrets.REVIEW_GLEAN_MCP_TOKEN }}
+          slack-mcp-token: ${{ secrets.REVIEW_SLACK_MCP_TOKEN }}
+          sourcegraph-token: ${{ secrets.REVIEW_SOURCEGRAPH_TOKEN }}
           quint-available: ${{ steps.quint.outputs.available }}
           quint-version: ${{ steps.quint.outputs.version }}
           quint-reason: ${{ steps.quint.outputs.reason }}

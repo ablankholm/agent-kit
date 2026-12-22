@@ -43,3 +43,11 @@ test('keeps distinct citations and hunk ranges without duplicate threads', () =>
   ]);
   assert.equal(locate([cite(scope.base, 'old.js:3')], [file], {base:scope.base,head:scope.head}), null);
 });
+
+test('a repository-qualified citation anchors only on the reviewed repository', () => {
+  const refs = {...scope, target:'example/service#7'};
+  const evidence = cite(scope.head, 'new.js:3');
+  const qualified = repo => [{...evidence, source:repo + '@' + evidence.source}];
+  assert.equal(locate(qualified('example/service'), [file], refs).line, 3);
+  assert.equal(locate(qualified('example/caller'), [file], refs), null);
+});

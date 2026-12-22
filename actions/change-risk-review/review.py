@@ -128,6 +128,35 @@ def quint_record():
             "setup_reason": reason, "detail": "No model execution supplied." if available == "true" else reason}
 
 
+def load_instructions():
+    brief = os.environ["BRIEF"]
+    if os.environ["BRIEF_PATH"]:
+        if brief:
+            raise ValueError("Select a single brief")
+        brief = trusted_file(os.environ["BRIEF_PATH"], "GITHUB_WORKSPACE").read_text()
+    documents = [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]
+    return brief, "\n\n".join(path.read_text() for path in documents)
+
+
+def prepare_live(directory, scope, quint):
+    brief, instructions = load_instructions()
+    context = {"reviewed_scope": scope, "quint": quint, "coverage_gaps": []}
+    (directory / "context.json").write_text(json.dumps(context))
+    (directory / "citation-ids.json").write_text("{}")
+    invocation = {"reviewed_scope": scope, "brief": brief, "quint": quint}
+    task = """
+Run the trusted skill headlessly. Use only the configured MCP tools to gather context.
+Start from the target and exact revisions below. Choose your own searches, follow clues,
+and read original source passages. A tool listing does not establish access: record material
+failed lookups, missing revisions and unanswered questions. Check both pinned revisions for
+changed behavior. Return one JSON report as specified in the skill. Cite immutable file
+locations at their actual repository and revision, including line numbers. A code search
+in a different repository must name that repository. Reserve external:<id> for registered
+bundle records. Do not run candidate code, write to services or publish the review.
+"""
+    (directory / "prompt.txt").write_text(instructions + task + json.dumps(invocation))
+
+
 def prepare(directory):
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -168,6 +197,9 @@ def prepare(directory):
             raise ValueError("Invalid model execution record")
         quint.update({k: record[k] for k in ("status", "head", "result", "command", "bounds", "source_mapping", "detail")})
     (directory / "context.json").write_text(json.dumps({"reviewed_scope": scope, "quint": quint}))
+    if os.environ.get("REVIEW_CONTEXT_MODE") == "mcp":
+        prepare_live(directory, scope, quint)
+        return
     compare = api(f"repos/{repo}/compare/{base}...{head}?per_page=1")
     sources, gaps, searched = external_evidence(scope)
     gaps = ["Candidate execution and live external searches are disabled.", *gaps]
@@ -210,13 +242,7 @@ def prepare(directory):
         {"external:" + observation["id"]: item["revision"]
          for item in sources for observation in item["observations"]}
     ))
-    brief = os.environ["BRIEF"]
-    if os.environ["BRIEF_PATH"]:
-        if brief:
-            raise ValueError("Select a single brief")
-        brief = trusted_file(os.environ["BRIEF_PATH"], "GITHUB_WORKSPACE").read_text()
-    documents = [SKILL / "SKILL.md", *sorted((SKILL / "references").glob("*.md"))]
-    prompt = "\n\n".join(path.read_text() for path in documents)
+    brief, prompt = load_instructions()
     envelope = {"reviewed_scope": scope, "brief": brief, "quint": quint,
                 "coverage_gaps": gaps, "untrusted_pr_evidence": evidence, "untrusted_external_sources": sources,
                 "untrusted_collector_scope_status": searched}

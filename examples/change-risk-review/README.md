@@ -12,13 +12,13 @@ The [example workflow](pr-review.yml) runs Change Risk Review on an opened or up
 
 The separate [publisher](../../actions/publish-change-risk-review/README.md) uses `pull-requests: write` to submit a comment review. It gets the report from the same run. The model job retains read-only access. Before enabling publication, make sure the PR audience can see the evidence and brief reflected in the summary.
 
-## Connect external decisions
+## Connect code search
 
-Set the optional source inputs for your organization in the [knowledge collector setup guide](../../actions/collect-knowledge-evidence/README.md). You can enable Jira, Confluence, Glean or Slack independently. Use repository variables for trusted scopes and map secrets from your own service identities. A scoped board and backlog can reveal decisions that nobody linked in the PR.
+For cross-repository risk review, set `REVIEW_SOURCEGRAPH_MCP_URL` to your instance’s HTTPS MCP endpoint and map an approved Sourcegraph secret to `sourcegraph-token`. The agent chooses search terms and opens relevant source through the MCP. Configure the credential with read access only to repositories approved for this review. If the default GitHub credential cannot authenticate to GitHub MCP, supply an approved read credential through `github-mcp-token`. [Review action setup](../../actions/change-risk-review/README.md)
 
 ## Set review priorities
 
-The default review needs only the PR. Supply a plain-English or YAML brief to prioritize a goal, ordered subgoals and ordered evidence scopes. For example, ask “Can someone who saved a report before this change still open it after rollout?” For non-sensitive priorities, pass it inline with `brief`. GitHub may display inline inputs in logs. Use `brief-path` for a file from a trusted checkout. Keep tooling policy and access decisions in the workflow. Source hints in a brief do not grant access to external systems. The example uses an API evidence bundle and records coverage gaps. [Brief format](../../plugins/change-risk-review/skills/change-risk-review/references/brief.md)
+The default review needs only the PR. Supply a plain-English or YAML brief to prioritize a goal, ordered subgoals and ordered evidence scopes. For example, ask “Can someone who saved a report before this change still open it after rollout?” For non-sensitive priorities, pass it inline with `brief`. GitHub may display inline inputs in logs. Use `brief-path` for a file from a trusted checkout. Keep tooling policy and access decisions in the workflow. Source hints in a brief do not grant access to external systems. The agent reports consequential gaps when a source cannot be read. [Brief format](../../plugins/change-risk-review/skills/change-risk-review/references/brief.md)
 
 ## Decide whether to model a sequence
 

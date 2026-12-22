@@ -39,6 +39,18 @@ class ReviewTest(unittest.TestCase):
                     review.prepare(self.root)
             api.assert_not_called()
 
+    def test_live_mode_supplies_scope_and_skill_without_collecting_context(self):
+        self.event["pull_request"]["body"] = "untrusted prose marker"
+        self.event_path.write_text(json.dumps(self.event))
+        with patch.dict(os.environ, REVIEW_CONTEXT_MODE="mcp"), patch.object(review, "api") as api:
+            review.prepare(self.root)
+            api.assert_not_called()
+        prompt = (self.root / "prompt.txt").read_text()
+        self.assertIn("Use only the configured MCP tools", prompt)
+        self.assertIn("Sourcegraph MCP", prompt)
+        self.assertNotIn("untrusted prose marker", prompt)
+        self.assertIn(self.pr["head"]["sha"], prompt)
+
     def test_empty_compare_preserves_pinned_scope(self):
         with patch.object(review, "api", return_value={"files": []}), self.assertRaises(review.EvidenceUnavailable):
             review.prepare(self.root)

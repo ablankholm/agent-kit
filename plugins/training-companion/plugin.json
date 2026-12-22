@@ -2,6 +2,6 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "training-companion",
   "version": "1.0.0",
-  "description": "Run repeat workplace courses together at your chosen pace and keep a private completion report.",
+  "description": "Work through assigned courses together at your chosen pace and keep a private completion report.",
   "license": "MIT"
 }

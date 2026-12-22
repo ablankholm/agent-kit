@@ -1,0 +1,51 @@
+name: Collect Atlassian evidence
+description: Build a private, revision-bound evidence file for an approved PR review.
+inputs:
+  pr-number:
+    description: Same-repository pull request number.
+  github-token:
+    description: Read-only token for PR metadata.
+    default: ${{ github.token }}
+  site-url:
+    description: Trusted Atlassian Cloud tenant HTTPS origin.
+  cloud-id:
+    description: Optional trusted tenant UUID for Atlassian gateway authentication.
+  jira-projects:
+    description: Comma-separated allowed Jira project keys.
+  jira-board-ids:
+    description: Comma-separated approved board IDs. Scans each board and its backlog.
+  confluence-space-ids:
+    description: Comma-separated approved numeric Confluence space IDs.
+  search-terms:
+    description: Newline-separated trusted feature phrases used to find unlinked sources.
+  jira-user:
+    description: Jira read account email.
+  jira-token:
+    description: Jira read-only API token.
+  confluence-user:
+    description: Confluence read account email.
+  confluence-token:
+    description: Confluence read-only API token.
+outputs:
+  bundle-path:
+    description: Private file in runner-local storage.
+    value: ${{ steps.collect.outputs.bundle-path }}
+runs:
+  using: composite
+  steps:
+    - id: collect
+      shell: bash
+      env:
+        PR_NUMBER: ${{ inputs.pr-number }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        SITE_URL: ${{ inputs.site-url }}
+        CLOUD_ID: ${{ inputs.cloud-id }}
+        JIRA_PROJECTS: ${{ inputs.jira-projects }}
+        JIRA_BOARD_IDS: ${{ inputs.jira-board-ids }}
+        CONFLUENCE_SPACE_IDS: ${{ inputs.confluence-space-ids }}
+        SEARCH_TERMS: ${{ inputs.search-terms }}
+        JIRA_USER: ${{ inputs.jira-user }}
+        JIRA_TOKEN: ${{ inputs.jira-token }}
+        CONFLUENCE_USER: ${{ inputs.confluence-user }}
+        CONFLUENCE_TOKEN: ${{ inputs.confluence-token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/collect.py"

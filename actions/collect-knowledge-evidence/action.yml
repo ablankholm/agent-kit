@@ -1,0 +1,48 @@
+name: Collect knowledge evidence
+description: Combine accessible indexed and direct PR review evidence.
+inputs:
+  pr-number:
+    description: Same-repository PR number for manual dispatch.
+  github-token:
+    description: Read PR metadata.
+    default: ${{ github.token }}
+  direct-status:
+    description: Optional outcome of the earlier direct evidence step.
+  base-bundle:
+    description: Optional runner-local direct evidence from this PR.
+  glean-host:
+    description: Approved Glean tenant API hostname.
+  glean-token:
+    description: Optional read-only non-global client token.
+  approved-url-prefixes:
+    description: Newline-separated approved native record URL prefixes.
+  search-terms:
+    description: Newline-separated trusted search phrases.
+  slack-token:
+    description: Optional Slack read token for approved conversations.
+  slack-workspace:
+    description: Approved workspace hostname.
+  slack-channel-ids:
+    description: Comma-separated approved channel IDs.
+outputs:
+  bundle-path:
+    description: Revision-bound private JSON file under runner.temp.
+    value: ${{ steps.collect.outputs.bundle-path }}
+runs:
+  using: composite
+  steps:
+    - id: collect
+      shell: bash
+      env:
+        PR_NUMBER: ${{ inputs.pr-number }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        DIRECT_STATUS: ${{ inputs.direct-status }}
+        BASE_BUNDLE: ${{ inputs.base-bundle }}
+        GLEAN_HOST: ${{ inputs.glean-host }}
+        GLEAN_TOKEN: ${{ inputs.glean-token }}
+        APPROVED_URL_PREFIXES: ${{ inputs.approved-url-prefixes }}
+        SEARCH_TERMS: ${{ inputs.search-terms }}
+        SLACK_TOKEN: ${{ inputs.slack-token }}
+        SLACK_WORKSPACE: ${{ inputs.slack-workspace }}
+        SLACK_CHANNEL_IDS: ${{ inputs.slack-channel-ids }}
+      run: python3 -I "$GITHUB_ACTION_PATH/collect.py"

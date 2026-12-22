@@ -59,7 +59,7 @@ function fixture() {
   }
   return {
     pr, pages, files, posted,
-    run: (report) => publish({ report, repo, number, defaultBranch, runId, api }),
+    run: (report, sourceLinks) => publish({ report, repo, number, defaultBranch, runId, api, sourceLinks }),
   };
 }
 
@@ -80,7 +80,7 @@ test('one advisory review has a compact overview and line comments for anchored 
   const [review] = f.posted;
   assert.equal(review.event, 'COMMENT');
   assert.equal(review.commit_id, head);
-  assert.match(review.body, /2 (?:material )?findings/i);
+  assert.ok(review.body.includes("\n- " + second.title));
   assert.ok(review.body.includes(finding.title));
   assert.ok(!review.body.includes(second.resolution_or_check));
   assert.equal(review.comments.length, 2);
@@ -210,12 +210,29 @@ test('findings with no usable changed line remain short actionable bullets', asy
   assert.doesNotMatch(review.body, /Extensive supplemental context/);
 });
 
-test('a supplied overview explains the impact on the conversation tab', async () => {
+test('a standalone user outcome appears in the conversation summary', async () => {
   const f = fixture();
   const report = input();
-  report.overview = 'Customers could lose access to saved releases after activation';
+  report.shipping_judgment = 'Upgrade compatibility deserves a look before rollout.';
+  report.findings[0].summary_line = 'Customers could lose access to saved releases after activation';
   await f.run(report);
   const [review] = f.posted;
-  assert.ok(review.body.includes(report.overview));
-  assert.match(review.body, /1 (?:material )?finding/i);
+  assert.match(review.body, /Change Risk Review\n\nUpgrade compatibility deserves a look before rollout&#46;\n\n- Customers/);
+  assert.ok(review.body.includes(report.findings[0].summary_line));
+  assert.doesNotMatch(review.body, /material finding/i);
+});
+
+test('each finding only links sources approved independently for the PR audience', async () => {
+  const f = fixture();
+  const report = input();
+  report.findings[0].evidence = [...finding.evidence, { source: 'external:TEST-42' }, { source: 'external:PRIVATE' }];
+  const links = { 'external:TEST-42': 'https://tickets.example.com/browse/TEST-42' };
+  await f.run(report, links);
+  assert.match(f.posted[0].comments[0].body, /Sources: .*tickets\.example\.com/);
+  assert.doesNotMatch(f.posted[0].comments[0].body, /PRIVATE/);
+  report.findings[0].evidence = [{ source: 'external:TEST-42' }];
+  await f.run(report, links);
+  assert.match(f.posted[1].body, /Sources: .*tickets\.example\.com/);
+  await f.run(report, { 'external:TEST-42': 'https://user:password@example.com/' });
+  assert.doesNotMatch(f.posted[2].body, /password/);
 });

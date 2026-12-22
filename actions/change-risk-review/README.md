@@ -29,3 +29,28 @@ A caller that runs a bounded model separately can supply `model-result-path`, a 
 ```
 
 Use one result literal from `counterexample`, `no_violation` or `evaluation_failed`. The latter covers a model evaluation that ran and failed. Successful setup and an available backend are separate prerequisites. Keep commands free of secrets. A model-only finding still requires source mapping and, where practical, isolated replay before attributing it to the implementation.
+
+## Supply external evidence
+
+A trusted collector can pass `evidence-bundle-path` to a JSON file under `RUNNER_TEMP`. Bind it to the exact repository, PR, base and head. Limit it to 100,000 bytes, 100 sources, 100 gap entries and 100 optional `scope_status` entries. Use the latter for search scope, counts and pagination status. Use short unique alphanumeric IDs (periods, underscores and hyphens are allowed after the first character). Each source needs a revision or as-of date, applicable scope and passage. Optional `type`, `title` and `status` help explain provenance. The reviewer cites the ID and revision. Keep the ID-to-original-source mapping in the authorized collector.
+
+```json
+{
+  "schema_version": 1,
+  "reviewed_scope": {"base": "<base SHA>", "head": "<head SHA>", "target": "example/catalog#42"},
+  "sources": [
+    {"id": "E1", "type": "ticket", "revision": "2026-01-15", "scope": "Existing catalog releases", "status": "Approved", "text": "Existing releases stay visible after activation."}
+  ],
+  "coverage_gaps": ["The board scan ended at its configured result limit."]
+}
+```
+
+Use read-only connectors in the collector. Look up linked work and separately search relevant board and backlog issues by feature and user journey, including older tickets. Include contrary decisions, amendments and scope exceptions. Record failed lookups and truncated searches. The action reads only the supplied bundle. Every passage, title and gap must be safe to send to the configured provider and disclose to the audience of the report and any PR review. Source IDs help with attribution and do not redact sensitive content.
+
+### Reconcile multiple providers
+
+Assign the same `canonical_id` when two providers return the same native record. Use a tenant-qualified native identifier or canonical URL. A Slack message is identified by its workspace, conversation and message timestamp. Record a reply under its own message identity. Leave identity absent when the source cannot be matched. Matching titles or similar wording alone cannot establish identity.
+
+Each observation may supply `provider` (for example `glean`, `atlassian` or `slack`), `observed_at` (retrieval), `indexed_at` (indexing), `updated_at` (native update) and `reply_coverage` (which replies were actually read). Use timestamps with a timezone and omit unknown values. `scope_status` describes what each provider searched. Record missing permission, partial pagination or unavailable thread replies in `coverage_gaps`.
+
+The reviewer consolidates exact copies with matching identity, revision, native update, passage, scope, title, type and status. It keeps all retrieval IDs, times and reply coverage. Different revisions or passages remain available side by side. If only Glean observations exist for a record, the report records that its live original was unverified. A newer fetch or index timestamp alone cannot settle a conflict about approved behavior.

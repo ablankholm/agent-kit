@@ -41,7 +41,30 @@ function sourceLink(repo, scope, files, anchor) {
   return `[${prose(path, 160)} ${range}](https://github.com/${repo}/blob/${revision}/${urlPath}#${range})`;
 }
 
-function buildReview(report, repo, files, scope) {
+// This map comes from trusted workflow configuration, separately from the report.
+function approvedSources(item, sourceLinks) {
+  const links = new Set();
+  for (const evidence of Array.isArray(item.evidence) ? item.evidence : []) {
+    const key = evidence?.source;
+    if (typeof key !== 'string' || !/^external:[A-Za-z0-9_.:-]{1,120}$/.test(key)) continue;
+    if (!sourceLinks || !Object.hasOwn(sourceLinks, key)) continue;
+    const raw = sourceLinks[key];
+    if (typeof raw !== 'string' || raw.length > 2048) continue;
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== 'https:' || url.username || url.password || url.search) continue;
+    const href = url.href.replace(/[()<>]/g, c => '%' + c.charCodeAt(0).toString(16));
+    links.add(`[${prose(key.slice(9), 120)}](${href})`);
+    if (links.size === 4) break;
+  }
+  return [...links];
+}
+
+function buildReview(report, repo, files, scope, sourceLinks) {
   const verdict = verdicts.get(report.verdict);
   if (!verdict || !Array.isArray(report.findings) || report.findings.length > 5 ||
       !Array.isArray(report.coverage_gaps) ||
@@ -50,12 +73,10 @@ function buildReview(report, repo, files, scope) {
   }
   const count = report.findings.length;
   const sections = ['## Change Risk Review'];
+  if (report.shipping_judgment) sections.push(prose(report.shipping_judgment, 280));
   const comments = [];
-  if (count) {
-    const overview = sentence(report.overview || report.findings[0].title, 220);
-    sections.push(`**${count} material finding${count === 1 ? '' : 's'}.** ${overview}`);
-  } else {
-    sections.push(`**${verdict}.**`);
+  if (!count) {
+    if (!report.shipping_judgment) sections.push(`**${verdict}.**`);
     const gaps = report.coverage_gaps.slice(0, 2).map(gap => sentence(gap)).filter(Boolean);
     if (gaps.length) sections.push('**Coverage gaps**\n\n' + gaps.map(g => '- ' + g).join('\n'));
   }
@@ -64,21 +85,23 @@ function buildReview(report, repo, files, scope) {
     const outcome = sentence(item.observable_outcome);
     const action = sentence(item.resolution_or_check);
     if (!title || !outcome || !action) throw new Error('Finding needs a title, outcome and next check');
-    const timing = { before_merge: 'Before merge', before_activation: 'Before activation' };
-    const next = `**${timing[item.gate_recommendation] || 'Next check'}:** ${action}`;
+    const next = `**Possible check:** ${action}`;
     const [primary, ...related] = anchorsFor(item, files, scope);
     const open = sentence(item.remaining_uncertainty);
+    const sources = approvedSources(item, sourceLinks);
+    const citations = sources.length ? '\n\nSources: ' + sources.join(' · ') : '';
     if (!primary) {
-      sections.push(`- **${title}** ${outcome} ${open && item.status !== 'demonstrated' ? open + ' ' : ''}${next}`);
+      sections.push(`- **${title}** ${outcome} ${open && item.status !== 'demonstrated' ? open + ' ' : ''}${next}${citations}`);
       continue;
     }
+    sections.push('- ' + sentence(item.summary_line || item.title, 220));
     const paragraphs = [`**${title}**`, outcome];
     const fact = sentence(item.demonstrated_fact);
     if (fact && fact !== outcome) paragraphs.push(fact);
     if (open && item.status !== 'demonstrated') paragraphs.push(`**To confirm:** ${open}`);
     paragraphs.push(next);
     const links = related.slice(0, 4).map(a => sourceLink(repo, scope, files, a));
-    const body = paragraphs.join(' ') + (links.length ? '\n\nAlso see ' + links.join(' · ') : '');
+    const body = paragraphs.join(' ') + (links.length ? '\n\nAlso see ' + links.join(' · ') : '') + citations;
     comments.push({ ...primary, body });
   }
   if (report.quint?.status === 'executed') {
@@ -87,7 +110,7 @@ function buildReview(report, repo, files, scope) {
   return { text: sections.join('\n\n'), comments };
 }
 
-export async function publish({ report, repo, number, defaultBranch, runId, api }) {
+export async function publish({ report, repo, number, defaultBranch, runId, api, sourceLinks = {} }) {
   if (!/^[1-9]\d*$/.test(String(number)) || !/^[1-9]\d*$/.test(String(runId))) {
     throw new Error('Invalid workflow target');
   }
@@ -115,7 +138,7 @@ export async function publish({ report, repo, number, defaultBranch, runId, api 
     ? await api(`repos/${repo}/compare/${scoped.base}...${scoped.head}?per_page=1`) : {};
   const { text, comments } = unresolved
     ? { text: '## Change Risk Review\n\n**Insufficient evidence.** Verify PR read access and rerun the review.', comments: [] }
-    : buildReview(report, repo, comparison.files || [], { ...scoped, leftRevision: comparison.merge_base_commit?.sha });
+    : buildReview(report, repo, comparison.files || [], { ...scoped, leftRevision: comparison.merge_base_commit?.sha }, sourceLinks);
   const footer = unresolved ? 'No revision was verified.' : `Reviewed commit \`${pr.head.sha.slice(0, 12)}\`.`;
   const body = `${text}\n\n${footer} [Workflow run and supporting report](https://github.com/${repo}/actions/runs/${runId})\n\n${marker}`;
   if (body.length > 65000) throw new Error('Review exceeds GitHub size limit');
@@ -125,6 +148,7 @@ export async function publish({ report, repo, number, defaultBranch, runId, api 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const report = JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, 'review-report', 'report.json'), 'utf8'));
   await publish({
+    sourceLinks: JSON.parse(process.env.APPROVED_SOURCE_LINKS || '{}'),
     report, repo: process.env.GITHUB_REPOSITORY, number: process.env.PR_NUMBER,
     defaultBranch: process.env.DEFAULT_BRANCH, runId: process.env.GITHUB_RUN_ID,
     api(endpoint, payload) {

@@ -16,14 +16,16 @@ The consumer supplies the runner, trusted skill, exact revisions, and evidence. 
 
 ## Optional machine-readable report
 
-In automation output one JSON object. Include a short `overview` naming the main decision when there are findings. For inline publication, cite real diff locations as `<full SHA>:<path>:<line>` or `<full SHA>:<path>:<start>-<end>`, most actionable first. Include related locations in the same finding when they support the same outcome and remedy. Use arrays even when empty. Use null for unknowns. Keep audit links visible to authorized readers; never include private excerpts in a broader-audience PR comment.
+In automation output one JSON object. Start with a top-level `shipping_judgment` written according to the skill. Give each finding a `summary_line` following the summary guidance in the skill. The publisher displays these sentences as separate bullets. For inline publication, cite real diff locations as `<full SHA>:<path>:<line>` or `<full SHA>:<path>:<start>-<end>`, most actionable first. Include related locations in the same finding when they support the same outcome and remedy. Use arrays even when empty. Use null for unknowns. Keep audit links visible to authorized readers; never include private excerpts in a broader-audience PR comment.
 
 ```json
 {
   "schema_version": 1,
   "reviewed_scope": {"base": null, "head": null, "target": null},
   "verdict": "material_findings | no_material_finding | insufficient_evidence",
+  "shipping_judgment": "One short triage sentence saying whether an area warrants attention and when.",
   "findings": [{
+    "summary_line": "One standalone sentence stating what happens to whom and under what condition.",
     "title": "Describe what the user loses or misunderstands",
     "status": "demonstrated | plausible | unverified",
     "demonstrated_fact": null,

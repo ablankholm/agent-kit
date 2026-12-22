@@ -1,6 +1,6 @@
 # Publish a Change Risk Review
 
-The Conversation tab shows one short verdict and the main concern. Each actionable finding with a verified changed line gets its own native review thread. Reply to it, ask for a change or resolve it independently. One concern can span a range of lines. If another location shows the same issue, the thread links to that location. Findings without a verified line stay as brief entries in the overview.
+The Conversation tab opens with one sentence saying whether an area warrants attention and when, followed by one bullet per material finding. Each bullet states who experiences the change and when. Each actionable finding with a verified changed line gets its own native review thread. Reply to it, ask for a change or resolve it independently. One concern can span a range of lines. If another location shows the same issue, the thread links to that location. Findings without a verified line stay as brief entries in the overview.
 
 Comments explain the observed behavior, the user impact under the relevant conditions and the next check. The JSON retains the evidence classification and full rationale. Clean and inconclusive reviews distinguish the verdict and show material coverage gaps.
 
@@ -9,3 +9,5 @@ Use the [example workflow](../../examples/change-risk-review/pr-review.yml) to r
 Upload the trusted reviewer’s `report.json` as the `change-risk-review` artifact in the same workflow run, or pass a matching `artifact-name`. Set the supporting report’s retention on the upload step. Keep the brief and evidence suitable for everyone who can read the PR.
 
 For a manual dispatch on the default branch, pass the selected `pr-number`. For `pull_request_target`, the publisher takes the number from the event. It checks the repository, PR state, branches and reviewed revisions before posting. A rerun that already posted a review skips the duplicate. Separate workflow runs can publish fresh assessments.
+
+To link an external decision on a finding, set `approved-source-links` in trusted workflow configuration. For example, use `'{"external:TEST-42":"https://tickets.example.com/browse/TEST-42"}'`. The publisher matches each finding’s evidence IDs against this map. Only include records whose existence and URLs may be disclosed to everyone who can read the PR. Raw external material and generated report prose also require an appropriate audience before publication.

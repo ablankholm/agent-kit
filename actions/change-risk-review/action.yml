@@ -21,6 +21,8 @@ inputs:
   quint-reason:
     default: opted_out
     description: Reason output of trusted Quint setup.
+  evidence-bundle-path:
+    description: Optional PR-bound external evidence JSON from a trusted collector under runner.temp.
   model-result-path:
     description: Absolute path under runner.temp to a bounded, source-mapped result from a trusted earlier step.
 outputs:
@@ -37,6 +39,7 @@ runs:
         PR_NUMBER: ${{ inputs.pr-number }}
         BRIEF: ${{ inputs.brief }}
         BRIEF_PATH: ${{ inputs.brief-path }}
+        EVIDENCE_BUNDLE_PATH: ${{ inputs.evidence-bundle-path }}
         MODEL_RESULT_PATH: ${{ inputs.model-result-path }}
         QUINT_AVAILABLE: ${{ inputs.quint-available }}
         QUINT_VERSION: ${{ inputs.quint-version }}

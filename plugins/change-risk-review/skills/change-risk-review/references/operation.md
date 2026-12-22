@@ -16,7 +16,7 @@ The consumer supplies the runner, trusted skill, exact revisions, and evidence. 
 
 ## Optional machine-readable report
 
-In automation output one JSON object. Use arrays even when empty. Use null for unknowns. Keep audit links visible to authorized readers; never include private excerpts in a broader-audience PR comment.
+In automation output one JSON object. Include a short `overview` naming the main decision when there are findings. For inline publication, cite real diff locations as `<full SHA>:<path>:<line>` or `<full SHA>:<path>:<start>-<end>`, most actionable first. Include related locations in the same finding when they support the same outcome and remedy. Use arrays even when empty. Use null for unknowns. Keep audit links visible to authorized readers; never include private excerpts in a broader-audience PR comment.
 
 ```json
 {

@@ -14,6 +14,7 @@ const finding = {
   user_and_conditions: 'Existing customers after activation',
   observable_outcome: 'Their saved version vanishes',
   resolution_or_check: 'Replay activation with an existing release',
+  evidence: [{ source: head + ':catalog.py:11', revision: head, excerpt: 'return []', role: 'actual behavior' }],
 };
 
 function input(verdict = 'material_findings') {
@@ -36,10 +37,19 @@ function fixture() {
     head: { sha: head, repo: { full_name: repo } },
   };
   const pages = [[]];
+  const files = [{
+    filename: 'catalog.py', status: 'modified',
+    patch: '@@ -10,2 +10,2 @@\n def listing():\n-    return saved\n+    return []',
+  }];
   const posted = [];
   async function api(path, payload) {
     const request = new URL(path, 'https://api.github.com');
     if (request.pathname === endpoint && !payload) return pr;
+    if (request.pathname === '/repos/' + repo + '/compare/' + base + '...' + head) {
+      assert.equal(payload, undefined);
+      assert.equal(request.searchParams.get('per_page'), '1');
+      return { files, merge_base_commit: { sha: base } };
+    }
     assert.equal(request.pathname, endpoint + '/reviews');
     if (payload) {
       posted.push(payload);
@@ -48,21 +58,42 @@ function fixture() {
     return pages[Number(request.searchParams.get('page') || 1) - 1] || [];
   }
   return {
-    pr, pages, posted,
+    pr, pages, files, posted,
     run: (report) => publish({ report, repo, number, defaultBranch, runId, api }),
   };
 }
 
-test('advisory review names the affected user, outcome and next check', async () => {
+test('one advisory review has a compact overview and line comments for anchored findings', async () => {
   const f = fixture();
-  await f.run(input());
+  const report = input();
+  const second = {
+    ...finding, title: 'Preview refresh hides releases',
+    status: 'plausible',
+    remaining_uncertainty: 'Only exposed when preview refresh is enabled',
+    resolution_or_check: 'Activate refresh for one saved preview',
+    evidence: [{ source: head + ':catalog.py:21', revision: head, excerpt: 'refresh()', role: 'actual behavior' }],
+  };
+  f.files[0].patch += '\n@@ -20,1 +20,2 @@\n def preview():\n+    refresh()';
+  report.findings.push(second);
+  await f.run(report);
   assert.equal(f.posted.length, 1);
-  const review = f.posted[0];
+  const [review] = f.posted;
   assert.equal(review.event, 'COMMENT');
   assert.equal(review.commit_id, head);
-  for (const field of ['user_and_conditions', 'observable_outcome', 'resolution_or_check']) {
-    assert.ok(review.body.includes(finding[field]), field);
+  assert.match(review.body, /2 (?:material )?findings/i);
+  assert.ok(review.body.includes(finding.title));
+  assert.ok(!review.body.includes(second.resolution_or_check));
+  assert.equal(review.comments.length, 2);
+  for (const [index, line] of [11, 21].entries()) {
+    const comment = review.comments.find(c => c.line === line);
+    assert.ok(comment);
+    assert.equal(comment.path, 'catalog.py');
+    assert.equal(comment.side, 'RIGHT');
+    assert.ok(comment.body.includes(report.findings[index].title));
+    assert.ok(comment.body.includes(report.findings[index].resolution_or_check));
   }
+  assert.ok(review.comments.find(c => c.line === 21).body.includes(second.remaining_uncertainty));
+  assert.doesNotMatch(JSON.stringify(review), /plausible/i);
 });
 
 test('clean and insufficient verdicts are distinguishable and retain coverage gaps', async () => {
@@ -121,7 +152,8 @@ test('generated text cannot create a mention, heading, HTML or a clickable link'
   report.findings[0].observable_outcome =
     'The entry vanished\n\n# Extra heading\n@everyone <img src=x> [open](https://example.invalid/path)';
   await f.run(report);
-  const { body } = f.posted[0];
+  const [review] = f.posted;
+  const body = [review.body, ...review.comments.map(c => c.body)].join('\n');
   assert.ok(body.includes('The entry vanished'));
   // GitHub renders fenced and indented code as literal text.
   const markdown = body.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, '')
@@ -148,4 +180,42 @@ test('a user-authored copy of the marker does not suppress a review', async () =
   f.pages[0] = [{ body: f.posted[0].body, user: { login: 'reader' } }];
   await f.run(input());
   assert.equal(f.posted.length, 2);
+});
+
+test('findings with no usable changed line remain short actionable bullets', async () => {
+  const f = fixture();
+  const report = input();
+  const cases = [
+    ['Context line only', head + ':catalog.py:10'],
+    ['Outside the patch', head + ':catalog.py:44'],
+    ['No repository citation', 'https://docs.example.invalid/decision'],
+    ['Stale source revision', '3'.repeat(40) + ':catalog.py:11'],
+    ['Unavailable patch', head + ':binary.bin:1'],
+  ];
+  f.files.push({ filename: 'binary.bin', status: 'modified' });
+  report.findings = cases.map(([title, source], index) => ({
+    ...finding, title, evidence: [{ source, revision: source.slice(0, 40) }],
+    resolution_or_check: 'Check condition ' + index,
+    demonstrated_fact: 'Extensive supplemental context '.repeat(25),
+  }));
+  await f.run(report);
+  assert.equal(f.posted.length, 1);
+  const [review] = f.posted;
+  assert.deepEqual(review.comments ?? [], []);
+  for (const item of report.findings) {
+    const lines = review.body.split('\n');
+    assert.ok(lines.some(l => /^[-*] /.test(l) && l.includes(item.title)), item.title);
+    assert.ok(review.body.includes(item.resolution_or_check));
+  }
+  assert.doesNotMatch(review.body, /Extensive supplemental context/);
+});
+
+test('a supplied overview explains the impact on the conversation tab', async () => {
+  const f = fixture();
+  const report = input();
+  report.overview = 'Customers could lose access to saved releases after activation';
+  await f.run(report);
+  const [review] = f.posted;
+  assert.ok(review.body.includes(report.overview));
+  assert.match(review.body, /1 (?:material )?finding/i);
 });

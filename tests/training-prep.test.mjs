@@ -10,9 +10,9 @@ const instructions = readFileSync(new URL("SKILL.md", skill), "utf8");
 
 // Pin the reviewed builds so a missing file, swapped target or LFS pointer fails validation.
 const builds = [
-  ["macos/training-prep", "1139821029d36fabdf08c4555a78522053b3bbaecc8b631fb6246a4d493fe48f", process.platform === "darwin"],
-  ["windows-x64/training-prep.exe", "5d1fd3129b134111f7c51a758f0ebfa0fc18a2182837a2c63ffedfab41597308", process.platform === "win32" && process.arch === "x64"],
-  ["windows-arm64/training-prep.exe", "2f7f643b8f276094c2f88aae1ee596927c09e7211bd419dc11d948ae704eb4e4", process.platform === "win32" && process.arch === "arm64"],
+  ["macos/training-prep", "34d762fadcf835af4482c76f5802a197aaeaad09d4302d0339538831c8fab895", process.platform === "darwin"],
+  ["windows-x64/training-prep.exe", "acbe7bb11f25bae55b6cdd346973e54192fc7c6735247aa54633397e59d3ae3c", process.platform === "win32" && process.arch === "x64"],
+  ["windows-arm64/training-prep.exe", "63a6dbe9732f3ce6a80fcf8a0717e1ac0103f7a74c062e64ac3ee36097b789f3", process.platform === "win32" && process.arch === "arm64"],
 ];
 
 for (const [target, digest, native] of builds) {
@@ -34,3 +34,34 @@ for (const [target, digest, native] of builds) {
     assert.equal(result.stderr, "");
   });
 }
+
+test("A new training window requires a launch outcome before the sidebar tips", () => {
+  const run = instructions.split("## Run the plan")[1];
+  const order = [
+    "As soon as Chrome returns the new window",
+    "Running Training Prep.",
+    'sandbox_permissions: "require_escalated"',
+    "On named exit `1`",
+    "record each actual result",
+    "collapse the left sidebar",
+    "Create one named native group",
+  ];
+  let previous = -1;
+  for (const marker of order) {
+    const position = run.indexOf(marker);
+    assert.ok(position > previous, `Missing or out of order: ${marker}`);
+    previous = position;
+  }
+  assert.match(run, /On reuse, skip Training Prep and the sidebar tips/);
+  assert.match(run, /If denied, record the blocker and do not retry/);
+  assert.match(run, /missing, ambiguous or unsafe to pass, launch with \*\*no arguments/);
+});
+
+test("Learner choices use native menus with a single write-in route", () => {
+  const choices = instructions.split("### Learner choices")[1].split("### Follow the chosen goal")[0];
+  assert.match(choices, /request_user_input_async/);
+  assert.match(choices, /omit the extra option from the tool call/);
+  assert.match(choices, /Something else \(write your own response\)/);
+  assert.match(choices, /Check what’s due \(.*providers.*courses.*deadlines\)/);
+  assert.doesNotMatch(instructions, /say the learner can reply here|Offer one short reply/);
+});

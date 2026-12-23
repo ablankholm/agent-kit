@@ -24,7 +24,7 @@ Check the effective **single-window** command separately for each app before giv
 - **Mac.** Read **Window → Move & Resize** in that app and find **Left** or **Right** under **Halves**. Use the displayed shortcut, including [custom bindings](https://support.apple.com/en-gb/guide/mac-help/mchlp2864/mac). The [usual shortcuts](https://support.apple.com/en-gb/guide/mac-help/mchl9674d0b0/mac) on macOS 15 or later are **Fn (Globe)+Control+←** and **Fn (Globe)+Control+→**. If uncertain, use the [menu item](https://support.apple.com/en-gb/guide/mac-help/mchlef287e5d/mac) or guide a manual resize on older systems. Avoid **Full Screen Tile**, Shift combinations that move another window and Control+Arrow alone.
 - **Windows.** Check **Settings → System → Multitasking → Snap windows** and any indicated [keyboard remaps](https://learn.microsoft.com/windows/powertoys/keyboard-manager) or [Snap overrides](https://learn.microsoft.com/windows/powertoys/fancyzones). Use the confirmed mapping, or label **Windows+←** and **Windows+→** as [defaults](https://support.microsoft.com/en-us/windows/experience/snap-your-windows) if remaps are unknown. If uncertain, offer dragging to the matching edge until the half-screen preview appears. On Windows 11 the learner can also hover over Maximize and pick an equal half. If Snap Assist appears, dismiss it with Escape unless the correct training window is unmistakable.
 
-If ChatGPT already occupies the left half, skip the keystroke. Otherwise give just the left action now. “With this ChatGPT window active, press **[left shortcut]** once. ChatGPT should fill the left half.” Substitute the actual menu action if needed. Offer **ChatGPT is on the left**, **Help me fix it** or **Keep my layout**. Wait. If cramped, suggest collapsing the sidebar or hiding an open summary via **View → Toggle Pinned Summary** only when available. Never repeat a toggle blindly. **Keep my layout** skips the remaining placement steps and preserves the learner’s windows.
+If ChatGPT already occupies the left half, skip the keystroke. Otherwise give just the left action now. “With this ChatGPT window active, press **[left shortcut]** once. ChatGPT should fill the left half.” Substitute the actual menu action if needed. Offer **ChatGPT is on the left**, **Help me fix it** or **Keep my layout**. Wait. **Keep my layout** skips the remaining placement steps and preserves the learner’s windows.
 
 ## 3. Put the training browser on the right
 
@@ -38,7 +38,22 @@ After the left side is confirmed, resolve the browser’s own right command. Rec
 - **Without banners**, use a unique, learner-visible cue confirmed during the earlier switch, such as a distinct window name shown by the browser. If the windows look identical, have the learner identify the intended window with you first or use the browser’s own window menu to place it while it is visibly selected. Never ask for keys on an ambiguous window. Offer to keep the current layout if identification fails.
 - **If the host requires manual takeover**, use it for the verified target and end the turn with the one action and return instructions. Use the handoff as the ready signal. No simultaneous question. On return, check the result.
 
-**Verify the result.** Look for ChatGPT on the left and this browser on the right, both visible on one display. If that cannot be observed, ask once when the learner returns, “Can you see this chat on the left and the training window on the right?” Offer **Both visible**, **Help me fix it** or **Keep my layout**. A learner’s clear confirmation is sufficient. Fix only the missing half. If the learner explicitly keeps another layout, record that choice without claiming a split. Only now begin discovery. Immediately follow **Keep the work visible** below.
+**Verify the result.** Look for ChatGPT on the left and this browser on the right, both visible on one display. If that cannot be observed, ask once when the learner returns, “Can you see this chat on the left and the training window on the right?” Offer **Both visible**, **Help me fix it** or **Keep my layout**. A learner’s clear confirmation is sufficient. Fix only the missing half. If the learner explicitly keeps another layout, record that choice without claiming a split. For a split layout, continue to **Make room for chat** before discovery.
+
+## 4. Make room for chat
+
+After both halves are confirmed, even if the windows were already side by side, offer this once using **Learner choices**. Use the host’s final write-in field when present. If the learner chose **Keep my layout** instead of a split, skip this step. Respect an earlier answer or request to leave the panels alone.
+
+```json
+{"questions":[{"title":"I recommend hiding ChatGPT’s sidebars so there’s more room to read questions beside the course. How would you like to handle that?","options":["Walk me through it","I’ll do it myself","Skip"]}]}
+```
+
+- **Walk me through it.** Guide the learner through one visible panel at a time in ChatGPT, left navigation first, then the right summary or side panel. If the chat list is visible, point out its collapse control near the top left. For an open right panel, point to its hide control. For a pinned summary, suggest **View → Toggle Pinned Summary** only if that menu item is present. Explain how to show it again using the visible controls. Never reopen a hidden panel, close the conversation or change a browser sidebar.
+  Give just the current action in a native picker with **It’s hidden**, **I can’t find it** and **Skip**. Wait for the result before the next step. If you cannot see ChatGPT, make the action conditional on the learner seeing the panel. If a control is unclear, help identify it from visible labels or let the learner skip. Never guess a shortcut or repeat a toggle blindly.
+- **I’ll do it myself.** Leave the controls to the learner. Continue without instructions or another confirmation.
+- **Skip.** Leave everything as it is and continue immediately. Honor a custom request for just one panel. Remember the outcome across interruptions and provider changes.
+
+Only now begin discovery. Immediately follow **Keep the work visible** below.
 
 ## Keep the work visible
 

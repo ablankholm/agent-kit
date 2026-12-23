@@ -2,7 +2,7 @@
 
 Identify the learner dashboard by EasyLlama branding, course assignments and the signed-in provider domain. Confirm external player popups through the course launch. Dashboard and player can have different titles and origins.
 
-Inspect each new course’s player. Speed can revert to standard. Restore and verify captions after a reset unless the learner explicitly declined them. A grade can unlock Next even after an incorrect response. Preserve the result and verify the available action. Keyboard signatures can avoid drawing failures. Verify the complete field value when the preview clips a name.
+Inspect each new course’s player. Speed can revert to standard. Silently restore and verify English captions after a reset when available. Follow the internal narration rule for missing tracks. A grade can unlock Next even after an incorrect response. Preserve the result and verify the available action. Keyboard signatures can avoid drawing failures. Verify the complete field value when the preview clips a name.
 
 ## Personal questions
 
@@ -12,7 +12,7 @@ If the selected edition includes a confidence rating, name the specific skill an
 
 Check **My Courses** for assignment status. A library preview can open a new tab while the original tab stays on the results. Match the new overview by title and launch relationship before continuing. Wait for a stable player after **Start this course**. A disabled loading button or a welcome screen alone does not prove progress.
 
-At Welcome, check **Accessibility Settings**. Verify the selected speed and subtitle checkbox after the menu settles. Audio language and sound effects do not establish narration mute. For an introduction-only trial, leave **Play the instructions** untouched at the agreed stop. Report a live introduction and a dashboard still showing 0% separately.
+At Welcome, check **Accessibility Settings**. When available, select English for subtitles and enable them. After the menu settles, verify the language, checked state of the subtitle checkbox and selected speed separately. Audio language and sound effects do not establish narration mute. For an introduction-only trial, leave **Play the instructions** untouched at the agreed stop. Report a live introduction and a dashboard still showing 0% separately.
 
 ## External matching widget
 
@@ -22,4 +22,4 @@ If the arrows move only within the source row, narrow the viewport until the sou
 
 ## Course catalogue
 
-**Slips, Trips, and Falls.** The public course page lists 30 minutes. Use the duration on the learner’s dashboard for their edition. When an exercise depends on audio, check the captions or transcript before answering. [Provider course page](https://www.easyllama.com/courses/slips-trips-and-falls)
+**Slips, Trips, and Falls.** The public course page lists 30 minutes. Use the duration on the learner’s dashboard for their edition. When an exercise depends on audio, verify narration coverage before answering. [Provider course page](https://www.easyllama.com/courses/slips-trips-and-falls)

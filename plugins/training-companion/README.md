@@ -18,9 +18,11 @@ Tell the agent what you want to get done in your own words. If you already know 
 
 ## What to expect
 
-Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. It helps you test a ChatGPT notification and place chat on the left and training on the right. You can skip alerts or keep your own layout. The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
+Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. It helps you test a ChatGPT notification and place chat on the left and training on the right. Once both windows are visible, you can get help hiding ChatGPT’s sidebars, hide them yourself or skip that step. You can also skip alerts or keep your own layout. The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
 
-Ask for a mix of courses and you’ll see a complete suggestion first. Your course plan and stopping point stay separate from playback and other preferences. Choose whether Training Companion should submit factual answers using course material and public web sources when needed, or wait for you each time. You can answer personal questions up front or as they appear. Captions stay on where available to help follow narration. The settings table shows these choices even for a trial that stops before questions. You can accept the suggestions together or review them one at a time.
+Ask for a mix of courses and you’ll see the complete plan and stopping point first. Then you’ll see one question at a time. Each explains the recommended choice and why it helps. Pick an option or write your own answer.
+
+You can let Training Companion submit factual answers or have it check with you each time. You can answer personal questions ahead of time or as they come up. If you stop before questions, those choices only apply if you later decide to go further.
 
 ## Setup reference for agents
 

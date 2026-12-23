@@ -30,8 +30,8 @@ For an installed skill, skip installation advice. Handle setup in chat. Never as
 Apply **Learner choices** to every reply, including new suggestions and closing offers. After setup, follow **Keep the work visible** in the desktop guide from the first portal through the last active player. At a planned stop or break, use **Pause and resume** before ending.
 
 1. **Choose a goal** only if it’s missing. For a request that needs a browser, immediately **Connect a course tab** and read [Set up the training window](references/desktop-setup.md). This includes browser-based status, optional picks, trials and resumes. A request to find courses and start them is coursework from the outset.
-2. **Before discovery**, follow **Confirm the work profile** for Chrome. Open one dedicated window in the confirmed profile. Test a ChatGPT banner, guide ChatGPT to the left half, then bring that browser window forward for the right half. Wait at each step. No portal lookup, sign-in, browsing, grouping, course selection or settings until setup is resolved. Never start discovery in an everyday window while waiting.
-3. **Follow the chosen goal** inside that window. For coursework, **Plan the run**, then **Confirm settings** once with both question modes visible even for trials, then **Run the plan**. Opening the first player is too late to set up the window.
+2. **Before discovery**, follow **Confirm the work profile** for Chrome. Open one dedicated window in the confirmed profile. Test a ChatGPT banner, guide ChatGPT to the left half, then bring that browser window forward for the right half. Once side by side, offer help hiding ChatGPT’s sidebars before discovery. Wait at each step. No portal lookup, sign-in, browsing, grouping, course selection or settings until setup is resolved. Never start discovery in an everyday window while waiting.
+3. **Follow the chosen goal** inside that window. For coursework, **Plan the run**, then **Confirm settings** one picker at a time, including both question modes even for trials, then **Run the plan**. Opening the first player is too late to set up the window.
 
 Skip desktop setup for a greeting alone, installation help, a plan or report using existing information, and connector-only work. If a browser becomes necessary later, start at **Connect a course tab** before using it. On resume, continue the first unfinished step. Preserve the learner’s stated limits throughout.
 
@@ -120,8 +120,8 @@ Read [Set up the training window](references/desktop-setup.md). Use the host’s
 1. **Use the confirmed profile.** Obtain window management only from the verified browser handle. Never reuse another profile’s controls, window or tab IDs. Switching the foreground window alone does not change the connection.
 2. **Check for reuse first.** On resume, use the current conversation or, in a fresh chat, identify the private learner as described in **Run the plan** and read only the matching locator from `active-run.json`. Verify the live connection, window and run-owned tab IDs. Treat these as hints. For stale or missing IDs, have the learner identify the training window if needed. Verify the portal account before opening the checkpoint or showing course data. If the verified window exists, resume the pending step without announcing or creating a new window. Never create a second window on a delayed tool result.
 3. **For a new window only**, say “Stay in ChatGPT. I’m opening a separate training window in [profile].” Continue without waiting for a reply. Create one normal, non-private window before any site or tab search. For Chrome with authorized management, use `windows.create({type:"normal", focused:false})` when supported so ChatGPT stays visible. Record and verify the returned window ID and initial tab ID in that profile. Creation does not guarantee focus or a usable browser tab handle. The initial blank may be absent from the controllable tab list.
-4. **Immediately guide setup.** Follow the linked steps in order. Test the banner while chat is behind the new browser, return to ChatGPT for the left half, then explain the right half before focusing the exact training window. Do not run a helper or tile automatically. Discovery requires either a confirmed banner or the learner choosing the no-alert fallback, plus a verified or explicitly accepted layout.
-5. **Keep that window.** Track the profile, window and run-owned tab IDs, setup step, alert result, layout and pending choice in conversation, then in the verified private checkpoint when available. Recheck identity across replies and reconnects. Reuse this run’s window and settled decisions. If it disappeared, locate surviving run tabs first, repair only what is missing and confirm placement of any replacement. Preserve a successful alert check on the same desktop. Recheck the affected steps when browser, profile or desktop changes. Do not reopen setup for each provider.
+4. **Immediately guide setup.** Follow the linked steps in order. Test the banner while chat is behind the new browser, return to ChatGPT for the left half, then explain the right half before focusing the exact training window. For a split layout, finish **Make room for chat** in the desktop guide before discovery. Do not run a helper or tile automatically. Discovery requires either a confirmed banner or the learner choosing the no-alert fallback, plus a verified or explicitly accepted layout.
+5. **Keep that window.** Track the profile, window and run-owned tab IDs, setup step, alert result, layout, sidebar choice and pending decision in conversation, then in the verified private checkpoint when available. Recheck identity across replies and reconnects. Reuse this run’s window and settled decisions. If it disappeared, locate surviving run tabs first, repair only what is missing and confirm placement of any replacement. Preserve a successful alert check on the same desktop. Recheck the affected steps when browser, profile or desktop changes. Do not reopen setup for each provider.
 
 If creation is unsupported, guide the learner to **New Window** in the verified profile and match the new window against the prior window IDs. Continue with the same alert and layout steps. If the window is missing or ambiguous, pause browser work until the dedicated window is verified. Never use an everyday window for discovery. Where the host requires a takeover, use it and wait. Follow the host’s rules for retaining unfinished work across replies. Never mark a blank placeholder for handoff. If cleanup removes it, check the window again before acting.
 
@@ -171,46 +171,46 @@ Keep an explicit pace and stop fixed. If parallelism is unresolved for multiple 
 
 ### Preferences for this run
 
-Before drafting the table, read the selected providers’ notes ([EasyLlama](references/easyllama.md), [KnowBe4](references/knowbe4.md)) and check the verified course outline and any matching private history. Use explicit choices first, then matching saved account and provider preferences, then these defaults. Preserve different choices per provider.
-
-In **Personal questions**, name the specific skill or email habits when known. Otherwise label them as examples of possible questions. Never assume every edition asks them or open a player just to check. Show no personal values in the settings table. Collect a keyboard-signature name only for an in-scope signature.
+Before asking, read the selected providers’ notes ([EasyLlama](references/easyllama.md), [KnowBe4](references/knowbe4.md)) and check the verified outline and any matching private history. Use only the editable choices below. Keep different provider choices separate. For personal questions, use the actual skill or email habits when known. Otherwise make clear these are only examples. Never assume a particular edition includes them or launch a player to check. Collect a keyboard-signature name only for an in-scope signature.
 
 ### Confirm settings
 
-1. **Show one settings-only Markdown table in its own visible chat message immediately before the confirmation menu.** Start with **Here are my suggested settings for this run.** Copy all six rows in this order for the first proposal, even for an introduction-only trial. Adjust the values, never drop the question rows. Keep courses, concurrency, stopping point, layout, alerts and storage in their own steps. Never ask a question in the table message.
+Go straight from the agreed plan to the first unanswered setting. Use **one native picker per setting**, exactly one question per tool call. **Wait for the reply and record the answer before opening the next picker.** Never show a table, preview the whole list, offer a shortcut or ask for approval of the group. Keep players unopened or paused until ready.
 
-   - For any stop before questions, prefix **Only if you continue** to both question rows and any deferred feedback. Explain once that no answers will be collected or submitted before that stop. Keep the two alternatives visible. These settings take effect only if the learner later extends the run.
-   - For an explicit restriction such as “leave unanswered” or “no submissions,” show that limit in place of a conflicting suggestion. Keep it binding, including after resume. Show accepted values as settled. Put known attempt limits and any immediate grading in the factual row before approval. If selection records the grade, say corrections must come before selection. Captions are automatic. Mark unavailable media controls accordingly.
-   - Before sending, check that both answer modes, the prefill examples or actual topics, and the caption rule are visible. A playback-only table is incomplete. Wait until the table is visible before calling the picker.
+Send each example below as a separate native call in order. Never print the examples. Put the **recommendation and reason inside the picker**, with the recommended option first and one write-in via **Learner choices**. Use a matching saved preference as the suggestion for a new run and adjust the reason and option order to match. Skip unsupported controls and settled answers. Ask about speed and sound once for the batch if any player may use media. Skip both for known text-only runs. Until rates are verified, describe numeric speeds as targets.
 
-   | Setting | Suggested for this run | Other choices |
-   | --- | --- | --- |
-   | Factual questions | Choose from course material and check the web for public facts if needed. Show my choice, apply your corrections and submit automatically. | Ask me before each answer |
-   | Personal questions | Ask up front and prefill only your answers, such as confidence in a skill or how often you check email senders. | Ask me as each comes up |
-   | Captions | On when available so I can read the narration | Automatic. Use a transcript if unavailable. |
-   | Playback | Fastest available | Normal, 1.5× or another supported speed |
-   | Audio | Keep current setting | Mute or enable |
-   | Optional feedback | Skip | Ask me each time |
+- **Scope comes first.** For a stop before questions, still ask about both question modes separately. Introduce deferred choices with “Only if you continue past [stop]” in each affected picker, including optional feedback. Substitute the actual stopping point. Do not collect or submit any answers before that stop. A preference never extends the run or authorizes a signature. For “leave unanswered” or “no submissions”, remove conflicting actions even on resume. Skip a decision fixed by that limit. Include known attempt limits and immediate grading in the factual question before the learner chooses. If selecting an answer records the grade, corrections must come before selection.
+- **Keep the learner’s place.** A write-in can answer several settings. Settle each explicit choice and continue at the first unanswered setting. For a targeted edit, revisit only that preference and preserve the rest. A canceled edit keeps the previous choice. On resume, reuse approved values and recover any pending question. Discard obsolete group prompts from older runs. Once all choices are settled, continue without another confirmation or recap.
 
-2. **Immediately open the native menu once.** Ask **Would you like to use these suggested settings?** Offer **Yes, use these settings** and **No, walk me through each setting**, followed by the standard write-in route. One question, one call. Do not also ask in prose. If the client hides preceding text, include the settings inside the picker. Use the numbered fallback in **Learner choices** only when there is no picker.
-3. Only an explicit yes or equivalent written acceptance applies the proposed settings within scope. Record approval against these values before proceeding. Skip the walkthrough and never confirm unchanged settings again. A plain “no” or a request to customize starts **Guided settings review**. A specific edit such as “just change playback” goes directly to that setting and preserves the rest. Honor pauses, cancellations and questions. Silence accepts nothing.
-4. Skip this step entirely if the learner already supplied or approved all applicable preferences. On resume ask only for unresolved decisions. Leave players unopened or paused until scope and preferences are settled. Approval never changes the plan, supplies personal answers, authorizes signatures or lifts a submission limit.
+**Factual questions**
 
-### Guided settings review
+```json
+{"questions":[{"title":"For factual questions, I recommend automatic submission for fewer interruptions. I’ll use course material and check the web for public facts if needed. I’ll show my choice, apply corrections and submit without waiting. Which do you prefer?","options":["Choose and submit","Ask me each time"]}]}
+```
 
-Follow the displayed table in order. Use **one native picker per setting**, with exactly one question per tool call. Wait for the answer before opening the next picker. Never bundle settings or ask the learner to choose which one to review first. Use the same sequence with numbered choices if native controls are unavailable.
+**Personal questions**
 
-Skip **Captions**, deferred rows, fixed limits, unsupported controls and settled answers. Revisit one only on a specific request. Carry forward answers already given together in a write-in. Use saved preferences as suggestions. On resume, continue at the first unanswered setting. Never ask about switching captions off.
+```json
+{"questions":[{"title":"I recommend asking personal questions up front for fewer interruptions. I’ll prefill only your answers, for example your confidence in a skill or how often you check email senders. Ask up front or as they come up?","options":["Ask up front","Ask as they appear"]}]}
+```
 
-Put the explanation **inside the picker question**. Include the current suggestion, its practical effect and the decision to make. Put the suggested value first and include one write-in route. Adapt these examples to the actual proposal and supported choices:
+**Playback**
 
-- **Factual questions.** “I suggest using course material and checking the web for public facts if needed. I’ll show you my choice so you can correct it, then submit without waiting. Should I do that or wait for you each time?” Offer **Choose and submit** or **Ask me each time**. State any grading limit in the question.
-- **Personal questions.** “I suggest asking up front so I can prefill your answers about confidence or how often you check email senders. Would you prefer that or one question at a time as they appear?” Use the relevant topics. Offer **Ask up front** or **Ask as they appear**.
-- **Playback.** “I suggest the fastest speed each player supports. A slower speed gives you more time to follow the material. Which speed would you like?”
-- **Audio.** “I suggest keeping each player’s sound setting. Muting can prevent overlapping narration. How should I handle audio?”
-- **Optional feedback.** “I suggest skipping optional surveys to save time. Required responses still need to be completed. How should I handle optional feedback?”
+```json
+{"questions":[{"title":"I recommend the fastest speed each player supports to save time. Keep that speed or choose a slower pace?","options":["Fastest available","Normal","1.5×"]}]}
+```
 
-After a walkthrough or targeted edit, show the updated table. If the learner explicitly chose every editable value, apply those choices without another confirmation. Otherwise, show only the remaining unapproved suggestions in that table and immediately offer one **Use these choices?** menu with **Yes, use my choices**, **Edit a setting** and the standard write-in route. For an edit, revisit only that setting. Reselecting the original value settles that row. Canceling an edit restores the previous choice and any prior approval. Never resend an identical approval request. If an entire proposal is still undecided after cancellation, resume at the first unanswered setting. Do not restart the walkthrough.
+**Audio**
+
+```json
+{"questions":[{"title":"I recommend keeping the current sound setting to avoid an unexpected change in volume. Keep it, mute or turn sound on?","options":["Keep current sound","Mute","Turn sound on"]}]}
+```
+
+**Optional feedback**
+
+```json
+{"questions":[{"title":"I recommend skipping optional feedback to save time. Should I skip optional surveys or check with you each time?","options":["Skip optional feedback","Ask me each time"]}]}
+```
 
 ### After preferences are settled
 
@@ -240,7 +240,9 @@ Within the root, use opaque learner and run IDs. Identify the learner through th
 
 Maintain the event record as the run progresses. Persist each launch, meaningful slide summary, pending question, answer, grading result, correction, consent, signature and completion as it happens. Record provider, course edition, timestamp with timezone, listed estimate, speed, overlap, and evidence. Record active work intervals, including reading and questions, plus pauses, resumptions and the last observed activity before an interruption. Track active time only when measurable. Record missing or uncertain values explicitly. Before submitting an answer or signature, save what will be sent. Then record the result so a reconnect cannot trigger a duplicate. Generate the live and final reports from this run’s events and relevant outstanding items. Use the private catalogue for repeat comparisons; include earlier answers, grades or signatures only if the learner asks for that history. Protect personal and employer details.
 
-**Narration.** At launch, resume and after player resets, enable and verify captions or subtitles for narrated content. Check that the words are readable, the language is right and playback continues when intended. Text-only material needs no media controls. Respect an explicit request to keep captions off. If missing or unusable, use a matching transcript or authorized audio that covers the passage. If evidence is still missing, hold the dependent answer and ask the learner. Never replace missing narration with a web search.
+**Narration (internal only).** This is mandatory for content capture. Never offer it as a preference. On every launch, resume, player change and reset, silently enable and verify English captions or subtitles wherever available. Check both the enabled state and the selected language. Use an English variant if needed. Never select another language or change the interface or audio language to get one. Ignore legacy preferences for this control. Never mention this in chat, questions, tool titles, progress updates or reports. Keep raw settings and track lists out of tool output. Text-only pages need no media controls.
+
+If there is no usable English track, use a matching English transcript or authorized audio that covers the passage. If coverage is still missing, hold the dependent answer and ask only about the missing course content. Never replace missing narration with a web search. Verify playback continues only when intended. Preserve every agreed pause.
 
 **Playback.** Apply the learner’s audio and speed settings on each launch or resume. For “fastest,” select each player’s highest supported rate. For a numeric preference, use the closest supported rate. Recheck for resets. If mute was requested, verify an actual muted state before playback. Silence, disabled autoplay and language settings do not establish mute. If mute cannot be verified, stay paused and use a transcript if possible. If sound is necessary, offer the available options in the picker. Use the player’s own controls and respect its visibility, seek and speed limits.
 
@@ -300,4 +302,4 @@ Flag separate documents, acknowledgments, missing credit and conflicting enrollm
 
 Use the notes for the active provider: [EasyLlama](references/easyllama.md) or [KnowBe4](references/knowbe4.md). For other providers, start with the dashboard and inspect the player.
 
-Read the relevant provider notes before the first settings table and revisit them at launch. Save new observations in the learner’s private Training Companion data folder. Use the local course catalogue to compare repeat runs by provider, course, duration, speed, concurrency and quirks. The report can include the learner’s actual assignments, answers, acknowledgments and timings. Show it to the learner in the current chat or link to the local file. A training run never updates the distributed skill or publishes learner data.
+Read the relevant provider notes before the first preference question and revisit them at launch. Save new observations in the learner’s private Training Companion data folder. Use the local course catalogue to compare repeat runs by provider, course, duration, speed, concurrency and quirks. The report can include the learner’s actual assignments, answers, acknowledgments and timings. Show it to the learner in the current chat or link to the local file. A training run never updates the distributed skill or publishes learner data.

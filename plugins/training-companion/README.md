@@ -39,7 +39,11 @@ Tell the agent what you want to get done in your own words. If you already know 
 
 Training Companion checks what your task needs before it starts. If something’s missing, it guides you through that step and checks that it worked. If you can’t save progress privately, you can keep working in chat, but you may lose your place in a new chat.
 
-For browser tasks, Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. It helps you test a ChatGPT notification and place chat on the left and training on the right. Once both windows are visible, you can get help hiding ChatGPT’s sidebars, hide them yourself or skip that step. You can also skip alerts or keep your own layout. The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
+For browser tasks, Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. Stay in ChatGPT for browser control requests. Review any prompt there before switching windows. If chat gets covered, use **Command+Tab** on Mac or **Alt+Tab** on Windows to select ChatGPT.
+
+Training Companion helps you place chat on the left and training on the right. You can get help hiding ChatGPT’s sidebars, hide them yourself or skip that step. You can also keep your own layout. With both windows visible, you can try a test notification. If no banner appears, answer in chat and choose **Keep chat visible** to continue or **Check why** for help.
+
+The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
 
 Ask for a mix of courses and you’ll see the complete plan and stopping point first. Then you’ll see one question at a time. Each explains the recommended choice and why it helps. Pick an option or write your own answer.
 

@@ -1,6 +1,6 @@
 {
   "name": "change-risk-review",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Review shipping risk by tracing user outcomes across intent, implementation, tests and rollout guidance.",
   "skills": "./skills/",
   "author": {

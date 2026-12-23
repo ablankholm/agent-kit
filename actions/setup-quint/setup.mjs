@@ -94,8 +94,8 @@ function setup(version) {
   finish(true, reason, version)
 }
 
-const enabled = env.INPUT_ENABLED ?? 'false'
-const version = env.INPUT_VERSION ?? ''
+const enabled = env.INPUT_ENABLED ?? 'true'
+const version = env.INPUT_VERSION ?? '0.32.0'
 const exactVersion = /^(0|[1-9][0-9]{0,6})\.(0|[1-9][0-9]{0,6})\.(0|[1-9][0-9]{0,6})$/
 if (!['true', 'false'].includes(enabled) ||
     ((version || enabled === 'true') && (version !== version.trim() || !exactVersion.test(version)))) {

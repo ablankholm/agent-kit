@@ -10,9 +10,9 @@ on:
         required: true
         type: string
       use_quint:
-        description: Prepare Quint for a trusted model check
+        description: Allow the reviewer to simulate a stateful risk with Quint
         type: boolean
-        default: false
+        default: true
       brief:
         description: Optional review priorities in plain English or YAML
         type: string
@@ -32,12 +32,6 @@ jobs:
     runs-on: ${{ vars.CHANGE_RISK_REVIEW_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     steps:
-      - id: quint
-        uses: ablankholm/agent-kit/actions/setup-quint@REVIEWED_COMMIT_SHA
-        with:
-          enabled: ${{ github.event_name == 'workflow_dispatch' && inputs.use_quint || 'false' }}
-          version: '0.32.0'
-
       - id: review
         uses: ablankholm/agent-kit/actions/change-risk-review@REVIEWED_COMMIT_SHA
         with:
@@ -51,9 +45,7 @@ jobs:
           glean-mcp-token: ${{ secrets.REVIEW_GLEAN_MCP_TOKEN }}
           slack-mcp-token: ${{ secrets.REVIEW_SLACK_MCP_TOKEN }}
           sourcegraph-token: ${{ secrets.REVIEW_SOURCEGRAPH_TOKEN }}
-          quint-available: ${{ steps.quint.outputs.available }}
-          quint-version: ${{ steps.quint.outputs.version }}
-          quint-reason: ${{ steps.quint.outputs.reason }}
+          use-quint: ${{ github.event_name == 'pull_request_target' || inputs.use_quint }}
 
       - name: Save advisory report
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

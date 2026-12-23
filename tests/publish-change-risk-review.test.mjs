@@ -63,6 +63,19 @@ function fixture() {
   };
 }
 
+test('show the actual model outcome in the parent review without copying raw trace data', async () => {
+  for (const [result, label] of [['counterexample', 'Counterexample found'],
+    ['no_violation', 'No violation found within bounds'], ['evaluation_failed', 'Evaluation failed']]) {
+    const f = fixture();
+    const report = input();
+    report.quint = { status: 'executed', result, detail: 'Simulation only.', trace: ['private-model-state'] };
+    await f.run(report);
+    assert.ok(f.posted[0].body.includes(label));
+    assert.ok(!f.posted[0].body.includes('private-model-state'));
+    assert.equal(f.posted[0].event, 'COMMENT');
+  }
+});
+
 test('only trusted policy can fail the check, and only after the comment review', async () => {
   for (const mode of ['never', 'findings', 'unavailable', 'findings-or-unavailable']) {
     const f = fixture();

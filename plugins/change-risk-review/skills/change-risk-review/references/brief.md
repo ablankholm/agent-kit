@@ -26,4 +26,4 @@ The example source URLs are placeholders. Replace them or remove the entries. Ke
 
 For wider use, replace `goal` and `subgoals` without changing the engine. A rollout-readiness brief might prioritize safe partial activation and recovery; a data migration brief might prioritize reversibility and preservation. The passes stay the same and can still surface risks outside the brief.
 
-Use `ask` to offer Quint interactively only when it would answer a specific material question, `true` to enable it without another prompt, and `false` to skip it. Set an explicit value in trusted unattended CI configuration; omitted or `ask` continues without Quint.
+Use `ask` to offer Quint interactively only when it would answer a specific material question, `true` to enable it without another prompt, and `false` to skip it. A standalone headless review skips Quint for an omitted choice or `ask`. The [hosted review action](operation.md#quint-in-ci) supplies a trusted choice by default. Set `use-quint: 'false'` on the action to disable setup.

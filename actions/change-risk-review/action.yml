@@ -31,11 +31,14 @@ inputs:
     description: Optional trusted plain-English or YAML brief.
   brief-path:
     description: Optional trusted brief file relative to the trusted workspace checkout.
+  use-quint:
+    default: 'true'
+    description: Allow a bounded simulation when relevant. Set to 'false' to skip setup and simulation.
   quint-available:
-    default: 'false'
-    description: Availability output of trusted Quint setup.
+    description: Optional availability output from an earlier setup-quint step. Supplying it skips automatic setup.
   quint-version:
-    description: Verified CLI version from setup.
+    default: '0.32.0'
+    description: Exact CLI version for automatic setup or verified version from an earlier setup step.
   quint-reason:
     default: opted_out
     description: Reason output of trusted Quint setup.
@@ -60,6 +63,7 @@ runs:
         BRIEF_PATH: ${{ inputs.brief-path }}
         EVIDENCE_BUNDLE_PATH: ${{ inputs.evidence-bundle-path }}
         MODEL_RESULT_PATH: ${{ inputs.model-result-path }}
+        USE_QUINT: ${{ inputs.use-quint }}
         QUINT_AVAILABLE: ${{ inputs.quint-available }}
         QUINT_VERSION: ${{ inputs.quint-version }}
         QUINT_REASON: ${{ inputs.quint-reason }}

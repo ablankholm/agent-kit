@@ -105,7 +105,13 @@ function buildReview(report, repo, files, scope, sourceLinks) {
     comments.push({ ...primary, body });
   }
   if (report.quint?.status === 'executed') {
-    sections.push(`**Quint:** ${prose(report.quint.result, 64)}. ${sentence(report.quint.detail)}`);
+    const label = new Map([
+      ['counterexample', 'Counterexample found'],
+      ['no_violation', 'No violation found within bounds'],
+      ['evaluation_failed', 'Evaluation failed'],
+    ]).get(report.quint.result);
+    if (!label) throw new Error('Invalid model result');
+    sections.push('**Quint: ' + label + '.** ' + sentence(report.quint.detail));
   }
   return { text: sections.join('\n\n'), comments };
 }

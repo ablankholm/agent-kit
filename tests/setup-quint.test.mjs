@@ -24,7 +24,7 @@ function fixture(t) {
   const tool = (name, body) => writeFileSync(join(image, name), '#!/bin/sh\n' + body, { mode: 0o755 })
   tool('npm', `touch "${npmLog}"\nexit 1\n`)
   tool('node', 'exit 1\n')
-  function run(enabled, requestedVersion = '') {
+  function run(enabled, requestedVersion) {
     const out = join(root, 'output')
     const path = join(root, 'paths')
     writeFileSync(out, '')
@@ -49,6 +49,15 @@ test('opt out skips all tooling and invalid input is rejected without execution'
     assert.equal(result.outputs.reason, 'invalid_input')
     assert.equal(result.path, '')
   }
+  assert.equal(existsSync(f.npmLog), false)
+})
+
+test('the standalone action and direct invocation enable the same exact version by default', t => {
+  const metadata = readFileSync(new URL('../actions/setup-quint/action.yml', import.meta.url), 'utf8')
+  assert.deepEqual([...metadata.matchAll(/default: '([^']+)'/g)].map(m => m[1]), ['true', version])
+  const f = fixture(t)
+  f.tool('quint', "echo " + version)
+  assert.deepEqual(f.run().outputs, { available: 'true', version, reason: 'reused' })
   assert.equal(existsSync(f.npmLog), false)
 })
 

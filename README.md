@@ -1,6 +1,20 @@
 # agent-kit
 
-My collection of agent skills, hooks and config examples, shared in case you find them useful. Add the GitHub marketplace once, then install the plugins you want. Each plugin documents its supported agents and requirements.
+A collection of plugins, tools and examples for working with ChatGPT, Codex and Claude Code.
+
+## Get started in ChatGPT
+
+Open [ChatGPT desktop](https://chatgpt.com/download/), choose your usual workspace and paste this message into a new chat.
+
+```text
+Help me choose a plugin from this guide and set it up one step at a time.
+Check what my workspace allows first. If I need approval, help me draft a request.
+https://github.com/ablankholm/agent-kit/blob/main/README.md
+```
+
+Looking for [Training Companion](plugins/training-companion/README.md)? Its guide takes you straight to workplace training setup.
+
+On a work account, your workspace admin may need to approve or add the **ablankholm agent kit** marketplace and enable the plugin for your role. If it’s missing or disabled, check the workspace and use your company’s software portal or IT request process. [How workspace access works](https://help.openai.com/en/articles/11509118-admin-controls-security-and-compliance-for-plugins-and-apps)
 
 ## Available plugins
 
@@ -20,9 +34,14 @@ My collection of agent skills, hooks and config examples, shared in case you fin
 
 Review and merge these examples into your own setup. Follow the [configuration guide](configs/README.md) for scope, compatibility and adoption. Installing a plugin does not install these templates.
 
-## Install
+## Other installation options
 
-Git is required to add this marketplace. Run the command for your agent, then follow the install instructions in the plugin's own README. Each agent's catalog lists only its supported plugins. Adding the marketplace does not install any plugin.
+<details>
+<summary>Command-line setup for Codex and Claude Code</summary>
+
+Use this route only if your organization permits it and you already use the command line. These commands use Git to add the marketplace. If your workspace provides the plugin, use its directory instead. Each agent lists only supported plugins. After adding the marketplace, follow the plugin’s README.
+
+For Training Companion, run the Codex marketplace command below, then `codex plugin add training-companion@ablankholm`. For an existing marketplace, refresh with `codex plugin marketplace upgrade ablankholm` if needed.
 
 ### Codex
 
@@ -43,6 +62,8 @@ Inside Claude Code, the equivalent command is:
 ```
 
 These commands were checked with Codex 0.166.0 and Claude Code 2.1.236. If your CLI has no `plugin` command, update it or consult the plugin's README for alternatives.
+
+</details>
 
 ## License
 

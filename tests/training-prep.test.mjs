@@ -38,6 +38,7 @@ for (const [target, digest, native] of builds) {
 test("A new training window requires a launch outcome before the sidebar tips", () => {
   const run = instructions.split("## Run the plan")[1];
   const order = [
+    "Training Prep is mandatory once per run",
     "As soon as Chrome returns the new window",
     "Running Training Prep.",
     'sandbox_permissions: "require_escalated"',
@@ -64,4 +65,28 @@ test("Learner choices use native menus with a single write-in route", () => {
   assert.match(choices, /Something else \(write your own response\)/);
   assert.match(choices, /Check what’s due \(.*providers.*courses.*deadlines\)/);
   assert.doesNotMatch(instructions, /say the learner can reply here|Offer one short reply/);
+});
+
+test("Settings confirmation follows a visible table for trials and full runs", () => {
+  const setup = instructions.split("### Confirm settings")[1].split("## Connect a course tab")[0];
+  assert.match(setup, /visible chat message immediately before the confirmation menu/);
+  const table = setup.match(/(?:^ *\|.*\|\n)+/m)?.[0];
+  assert.ok(table, "Missing setup table");
+  const rows = table.trim().split("\n").map(row => row.trim().split("|").slice(1, -1).map(cell => cell.trim()));
+  assert.ok(rows.every(row => row.length === 3 && row.every(Boolean)));
+  const settings = new Map(rows);
+  assert.equal(settings.get("Stop point"), "Before any graded submission");
+  for (const key of ["Courses", "Courses at once", "Playback", "Captions", "Audio", "Optional feedback", "Factual questions", "Personal questions"]) {
+    assert.ok(settings.has(key), key);
+  }
+  assert.match(setup.slice(setup.indexOf(table) + table.length).trimStart(), /^2\. \*\*Immediately open the native menu/);
+  assert.match(setup, /Use these settings.*Change settings.*write-in/);
+  assert.match(setup, /show the updated table before confirming again/);
+});
+
+test("Recurring permissions are scoped to the session and respect the host", () => {
+  const grants = instructions.split("### Repeated permissions")[1].split("### Choose a goal")[0];
+  assert.match(grants, /Allow for this session.*when the tool supports it/);
+  assert.match(grants, /Honor \*\*Allow once\*\*, expiry and denials/);
+  assert.match(grants, /never authorize answers, acknowledgments or signatures/);
 });

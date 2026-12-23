@@ -1,0 +1,70 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "reviewed_scope", "verdict", "shipping_judgment", "findings", "inquiries", "coverage_gaps"],
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "reviewed_scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base", "head", "target"],
+      "properties": {"base": {"type": "string"}, "head": {"type": "string"}, "target": {"type": "string"}}
+    },
+    "verdict": {"type": "string", "enum": ["material_findings", "no_material_finding", "insufficient_evidence"]},
+    "shipping_judgment": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\r\\n]+$",
+      "description": "One short line calling attention to the area or stating what was checked."
+    },
+    "findings": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["summary_line", "title", "status", "demonstrated_fact", "user_and_conditions", "observable_outcome", "trace", "evidence", "remaining_uncertainty", "resolution_or_check", "gate_recommendation"],
+        "properties": {
+          "summary_line": {"type": "string", "minLength": 1, "maxLength": 220, "pattern": "^[^\\r\\n]+$"},
+          "title": {"type": "string", "minLength": 1},
+          "status": {"type": "string", "enum": ["demonstrated", "plausible", "unverified"]},
+          "demonstrated_fact": {"type": ["string", "null"]},
+          "user_and_conditions": {"type": "string"},
+          "observable_outcome": {"type": "string", "minLength": 1},
+          "trace": {"type": "array", "items": {"type": "string"}},
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "revision", "excerpt", "role"],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "description": "For a code location use fullSHA:path:line or fullSHA:path:start-end."
+                },
+                "revision": {"type": ["string", "null"]},
+                "excerpt": {"type": ["string", "null"]},
+                "role": {"type": "string"}
+              }
+            }
+          },
+          "remaining_uncertainty": {"type": ["string", "null"]},
+          "resolution_or_check": {"type": "string", "minLength": 1},
+          "gate_recommendation": {"type": "string", "enum": ["before_merge", "before_activation", "advisory"]}
+        }
+      }
+    },
+    "inquiries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["question", "result"],
+        "properties": {"question": {"type": "string"}, "result": {"type": "string"}}
+      }
+    },
+    "coverage_gaps": {"type": "array", "items": {"type": "string"}}
+  }
+}

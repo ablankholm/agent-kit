@@ -38,11 +38,19 @@ Use the Glean endpoint issued by your tenant administrator and an MCP-scoped cre
 
 If the secret for an optional provider is unset or blank, its server and tool permissions are omitted. A supplied secret with no configured endpoint also leaves the provider disabled. An optional `tools` array narrows a connection to named reads, for example `["searchConfluence", "getConfluenceContent"]` for Confluence alone. A nonblank secret enables an authentication attempt; an expired token or restricted identity can still cause a read to fail. The review records consequential gaps and uses other authorized sources when possible. The order of entries gives no provider priority.
 
-An explicit `evidence-bundle-path` selects the earlier single-turn bundled review. That mode uses collected passages and bounded changed-file snapshots. The default live mode lets the agent follow clues through its enabled MCPs. Keep secret inputs out of briefs, reports and logs.
+An explicit `evidence-bundle-path` selects a bundled review without external tools. That mode uses collected passages and bounded changed-file snapshots. The default live mode lets the agent follow clues through its enabled MCPs. Keep secret inputs out of briefs, reports and logs.
 
 Read the verdict and findings on the PR by adding the [publisher job](../../examples/change-risk-review/pr-review.yml) after the review job. It uses the JSON artifact as input and keeps the review visible after the download expires.
 
 If the agent is unavailable, exceeds its budget or returns an unusable report, the action records an Actions warning and writes an `insufficient_evidence` report with `review_unavailable: true` and no findings. The [publisher's fail-on setting](../publish-change-risk-review/README.md#choose-when-to-fail-the-publisher-check) controls whether review outcomes fail its check. The default is advisory.
+
+## Verify test results and report delivery
+
+Give the reviewer `checks: read` alongside `contents: read` and `pull-requests: read`. If you supply a separate GitHub MCP credential, it also needs permission to [read check runs](https://docs.github.com/en/rest/checks/runs#list-check-runs-for-a-git-reference). Pending checks and inaccessible results are different from a verified pass. The agent can still inspect test assertions if check results are unavailable.
+
+Claude submits a [structured report](report-schema.json). The [SDK](https://code.claude.com/docs/en/agent-sdk/structured-outputs) can correct a format error once in the same session. The action consumes only a successful final structured result, validates the target, verdict and registered citations, and adds the trusted Quint record. A scope mismatch or a stale external citation stops publication. No second investigation runs automatically.
+
+The reviewer logs counts of check lookups and report submissions. When a review is unavailable, the job summary gives a safe reason without printing source text or the rejected report. A green advisory job can still mean no review was posted.
 
 ## Brief and Quint inputs
 

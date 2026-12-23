@@ -68,7 +68,7 @@ class ReviewTest(unittest.TestCase):
             ("skipped", ""),
             ("success", '[{"type":"result","subtype":"error_max_turns","result":"sensitive text"}]'),
             ("success", '[{"type":"result","subtype":"success","result":"malformed"}]'),
-            ("success", json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(incomplete)}])),
+            ("success", json.dumps([{"type": "result", "subtype": "success", "structured_output": incomplete}])),
         ]:
             trace.write_text(trace_data)
             with patch.dict(os.environ, REVIEW_OUTCOME=outcome, EXECUTION_FILE=str(trace),
@@ -145,7 +145,7 @@ class ReviewTest(unittest.TestCase):
         for key, revision in [("external:E1", "v1"), ("external:missing", "v2")]:
             response["findings"] = [{**self.finding, "summary_line": "Users lose their saved changes on reload.",
                                      "evidence": [{"source": key, "revision": revision}]}]
-            trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
+            trace.write_text(json.dumps([{"type": "result", "subtype": "success", "structured_output": response}]))
             with patch.dict(os.environ, EXECUTION_FILE=str(trace)), self.assertRaises(ValueError):
                 review.report(self.root)
 
@@ -157,11 +157,11 @@ class ReviewTest(unittest.TestCase):
         response = {"schema_version": 1, "shipping_judgment": "The upgrade check covers new accounts only.", "verdict": "material_findings", "inquiries": [], **context}
         for summary in (None, "", "a" * 221, "two\nlines", "Editors lose unsaved changes on reload."):
             response["findings"] = [{**self.finding, "summary_line": summary}]
-            trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
+            trace.write_text(json.dumps([{"type": "result", "subtype": "success", "structured_output": response}]))
             with patch.dict(os.environ, EXECUTION_FILE=str(trace)):
                 if summary == "Editors lose unsaved changes on reload.":
                     response["review_unavailable"] = True
-                    trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
+                    trace.write_text(json.dumps([{"type": "result", "subtype": "success", "structured_output": response}]))
                     with patch.dict(os.environ, REVIEW_OUTCOME="success"):
                         review.finish_review(self.root)
                     saved = json.loads((self.root / "report.json").read_text())
@@ -186,7 +186,7 @@ class ReviewTest(unittest.TestCase):
         response = {"schema_version": 1, "shipping_judgment": "The upgrade check covers new accounts only.", "verdict": "insufficient_evidence", "findings": [], "inquiries": [],
                     "coverage_gaps": [], "reviewed_scope": context["reviewed_scope"], "quint": {"status": "off"}}
         trace = self.root / "trace.json"
-        trace.write_text(json.dumps([{"type": "result", "subtype": "success", "result": json.dumps(response)}]))
+        trace.write_text(json.dumps([{"type": "result", "subtype": "success", "structured_output": response}]))
         with patch.dict(os.environ, EXECUTION_FILE=str(trace)):
             review.report(self.root)
         self.assertEqual(json.loads((self.root / "report.json").read_text())["quint"]["result"], "evaluation_failed")

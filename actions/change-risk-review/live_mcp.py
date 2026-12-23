@@ -83,7 +83,11 @@ def configure_local(directory, servers, allowed):
     allowed.extend(["mcp__local_source__read_file", "mcp__local_source__search"])
 
 
-def settings(directory, servers, allowed):
+def settings(directory, servers, allowed, *, bundled=False):
+    # The SDK uses this synthetic tool to submit the report. It grants no external access.
+    allowed = [*allowed, "StructuredOutput"]
+    schema = json.loads(Path(__file__).with_name("report-schema.json").read_text())
+    schema_arg = shlex.quote(json.dumps(schema, separators=(",", ":")))
     command = shlex.join([sys.executable, "-I", str(Path(__file__).resolve()), "guard", *allowed])
     policy = {"hooks": {"PreToolUse": [{"matcher": ".*", "hooks": [
         {"type": "command", "command": command, "timeout": 5}]}]}}
@@ -93,8 +97,8 @@ def settings(directory, servers, allowed):
             json.dump(data, f)
     # The pinned base action sets Claude's cwd to this trusted temporary directory.
     return ("--tools= --strict-mcp-config --mcp-config mcp.json --settings tool-policy.json "
-            "--setting-sources user --permission-mode dontAsk --max-turns 20"
-            + (" --allowedTools " + ",".join(allowed) if allowed else ""))
+            f"--setting-sources user --permission-mode dontAsk --max-turns {3 if bundled else 20} "
+            f"--json-schema {schema_arg} --allowedTools " + ",".join(allowed))
 
 
 def guard(allowed, event):
@@ -112,13 +116,13 @@ if __name__ == "__main__":
     if sys.argv[1:] and sys.argv[1] == "guard":
         sys.exit(guard(sys.argv[2:], sys.stdin.read(1_000_001)))
     mode = os.environ["REVIEW_CONTEXT_MODE"]
+    directory = Path(os.environ["REVIEW_DIRECTORY"]).resolve(strict=True)
+    if directory.parent != Path(os.environ["RUNNER_TEMP"]).resolve():
+        sys.exit("Invalid runner directory")
     servers = {}
     if mode == "bundle":
-        flags = "--tools= --strict-mcp-config --setting-sources user --permission-mode dontAsk --max-turns 1"
+        flags = settings(directory, servers, [], bundled=True)
     elif mode == "mcp":
-        directory = Path(os.environ["REVIEW_DIRECTORY"]).resolve(strict=True)
-        if directory.parent != Path(os.environ["RUNNER_TEMP"]).resolve():
-            sys.exit("Invalid runner directory")
         servers, allowed, gaps = provider_plan(os.environ)
         context_path = directory / "context.json"
         context = json.loads(context_path.read_text())

@@ -6,7 +6,7 @@ inputs:
     description: Consumer-owned Anthropic API key.
   github-token:
     default: ${{ github.token }}
-    description: Token with contents and pull-requests read access.
+    description: Token with contents, pull-requests and checks read access.
   local-snapshots:
     default: 'false'
     description: Enable isolated, read-only local source for both exact PR revisions in live reviews.
@@ -95,6 +95,8 @@ runs:
         CLAUDE_WORKING_DIR: ${{ steps.prepare.outputs.directory }}
         ACTIONS_STEP_DEBUG: 'false'
         ENABLE_TOOL_SEARCH: 'false'
+        # Two total attempts in one session. Never restart evidence gathering for a formatting error.
+        MAX_STRUCTURED_OUTPUT_RETRIES: '2'
         REVIEW_GITHUB_MCP_TOKEN: ${{ steps.configure.outputs.github-enabled == 'true' && (inputs.github-mcp-token || inputs.github-token) || '' }}
         REVIEW_SOURCEGRAPH_TOKEN: ${{ steps.configure.outputs.sourcegraph-enabled == 'true' && inputs.sourcegraph-token || '' }}
         REVIEW_GLEAN_TOKEN: ${{ steps.configure.outputs.glean-enabled == 'true' && inputs.glean-mcp-token || '' }}

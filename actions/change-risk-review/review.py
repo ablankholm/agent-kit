@@ -13,6 +13,13 @@ from urllib.parse import quote
 
 HERE = Path(__file__).resolve().parent
 SKILL = HERE.parents[1] / "plugins/change-risk-review/skills/change-risk-review"
+REPORT_INSTRUCTIONS = """
+Submit the report using StructuredOutput. Copy reviewed_scope exactly. Do not supply quint:
+the action adds the trusted Quint record. Return findings only for material_findings and
+use an empty findings array otherwise. Write a single line for shipping_judgment (120 characters
+maximum) and for each summary_line (220 maximum). If a format correction is needed, preserve
+the evidence and conclusion. Never include credentials or sensitive excerpts.
+"""
 FILE_LIMIT = 16
 BYTE_LIMIT = 100_000
 
@@ -149,14 +156,17 @@ Run the trusted skill headlessly. Use only the configured MCP tools to gather co
 Start from the target and exact revisions below. All authorized context MCPs are peers; choose a tool
 for the open question, irrespective of provider order. Choose your own searches, follow clues,
 and read original source passages. A tool listing does not establish access: record material
-failed lookups, missing revisions and unanswered questions. Check both pinned revisions for
+failed lookups, missing revisions and unanswered questions. When assessing tests, use GitHub
+pull_request_read with get_check_runs for this PR when available. Check head SHA alignment.
+Distinguish a passing check from a pending check, a missing run or an access denial.
+Check both pinned revisions for
 changed behavior. Return only the JSON object specified in the skill, without surrounding
 text or Markdown. Include shipping_judgment and a summary_line per finding. Cite immutable file
 locations at their actual repository and revision, including line numbers. A code search
 in a different repository must name that repository. Reserve external:<id> for registered
 bundle records. Do not run candidate code, write to services or publish the review.
 """
-    (directory / "prompt.txt").write_text(instructions + task + json.dumps(invocation))
+    (directory / "prompt.txt").write_text(instructions + task + REPORT_INSTRUCTIONS + json.dumps(invocation))
 
 
 def prepare(directory):
@@ -290,13 +300,13 @@ In resolution_or_check state what specific evidence could settle an open questio
 Use the supplied target, revisions and Quint execution record. A model result applies only
 to its mapped source. Describe the concrete user journey and any material coverage gaps.
 """
-    (directory / "prompt.txt").write_text(prompt + json.dumps(envelope, ensure_ascii=True))
+    (directory / "prompt.txt").write_text(prompt + REPORT_INSTRUCTIONS + json.dumps(envelope, ensure_ascii=True))
 
 
 def record_reads(messages):
     """Count returned tool calls without logging paths, queries, credentials or passages."""
     calls = {}
-    counts = {"base": 0, "head": 0, "github": 0}
+    counts = {"base": 0, "head": 0, "github": 0, "checks": 0, "denied": 0, "output": 0}
     for message in messages:
         if not isinstance(message, dict) or not isinstance(message.get("message"), dict):
             continue
@@ -313,51 +323,91 @@ def record_reads(messages):
                     side = args.get("revision") if isinstance(args, dict) else None
                     if side in ("base", "head"):
                         calls[part["id"]] = side
+                elif name == "StructuredOutput":
+                    counts["output"] += 1
                 elif isinstance(name, str) and name.startswith("mcp__github__"):
-                    calls[part["id"]] = "github"
+                    args = part.get("input")
+                    checks = (name == "mcp__github__pull_request_read" and isinstance(args, dict)
+                              and args.get("method") == "get_check_runs")
+                    calls[part["id"]] = "checks" if checks else "github"
             elif part.get("type") == "tool_result" and isinstance(part.get("tool_use_id"), (str, int)):
                 key = calls.pop(part.get("tool_use_id"), None)
+                if key == "checks":
+                    if part.get("is_error") or "resource not accessible by integration" in str(part.get("content")).lower():
+                        counts["denied"] += 1
+                        continue
+                    counts["checks"] += 1
+                    key = "github"
                 if key and not part.get("is_error"):
                     counts[key] += 1
     print("Tool results without a reported error: local base {base}, local head {head}, GitHub {github}.".format(**counts))
+    print("Check run lookups: {checks} returned, {denied} reported errors. Report submissions: {output}.".format(**counts))
+
+
+class InvalidReport(ValueError):
+    """Only fixed, safe explanations may reach workflow annotations."""
 
 
 def report(directory):
-    messages = json.loads(Path(os.environ["EXECUTION_FILE"]).read_text())
-    if os.environ.get("LOCAL_SOURCE_READY") == "true":
-        record_reads(messages)
-    result = next(message for message in reversed(messages) if isinstance(message, dict) and message.get("type") == "result")
-    if result.get("subtype") != "success" or result.get("is_error"):
-        raise ValueError("Review execution failed")
-    raw = result["result"].strip()
-    if raw.startswith("```json\n") and raw.endswith("\n```"):
-        raw = raw[8:-4]
-    review = json.loads(raw)
-    if (not isinstance(review, dict) or review.get("schema_version") != 1 or
-            review.get("verdict") not in ("material_findings", "no_material_finding", "insufficient_evidence") or
-            not all(isinstance(review.get(k), list) for k in ("findings", "inquiries", "coverage_gaps"))):
-        raise ValueError("Runner returned an invalid advisory report")
+    # A failed action can still have an execution file. Only use it for diagnostics.
+    outcome = os.environ.get("REVIEW_OUTCOME", "success")
+    if outcome == "skipped":
+        raise InvalidReport("The reviewer has no configured provider key.")
+    try:
+        messages = json.loads(Path(os.environ["EXECUTION_FILE"]).read_text())
+        if not isinstance(messages, list):
+            raise ValueError
+        result = next(m for m in reversed(messages) if isinstance(m, dict) and m.get("type") == "result")
+    except (OSError, ValueError, KeyError, StopIteration, RecursionError):
+        if outcome != "success":
+            raise InvalidReport("The runner failed before returning a result. Check provider access and usage limits.")
+        raise InvalidReport("Missing or unreadable agent result.")
+    record_reads(messages)
+    subtype = result.get("subtype")
+    if subtype == "error_max_structured_output_retries":
+        raise InvalidReport("No valid structured report after two format attempts.")
+    if subtype in ("error_max_turns", "error_max_budget_usd"):
+        raise InvalidReport("The agent exhausted its turn or cost budget.")
+    if subtype != "success" or result.get("is_error"):
+        raise InvalidReport("The agent could not complete the review. Check provider access and usage limits.")
+
+    # Never parse free text, recover an intermediate tool call, or repair a mismatched target.
+    review = result.get("structured_output")
+    if not isinstance(review, dict):
+        raise InvalidReport("The final result did not include a structured report.")
+    if outcome != "success":
+        raise InvalidReport("The runner failed despite returning a report. Check the review step.")
     context = json.loads((directory / "context.json").read_text())
     if review.get("reviewed_scope") != context["reviewed_scope"]:
-        raise ValueError("The report targeted different revisions")
+        raise InvalidReport("The report targeted a different PR or revision.")
+    if (review.get("schema_version") != 1 or
+            review.get("verdict") not in ("material_findings", "no_material_finding", "insufficient_evidence") or
+            not all(isinstance(review.get(k), list) for k in ("findings", "inquiries", "coverage_gaps")) or
+            not all(isinstance(gap, str) for gap in review["coverage_gaps"])):
+        raise InvalidReport("Invalid report version, verdict or lists.")
     if len(review["findings"]) > 5 or bool(review["findings"]) != (review["verdict"] == "material_findings"):
-        raise ValueError("Verdict disagrees with findings")
+        raise InvalidReport("The verdict and finding count disagree.")
     judgment = review.get("shipping_judgment")
-    if not isinstance(judgment, str) or not judgment.strip() or len(judgment) > 120 or "\n" in judgment:
-        raise ValueError("Supply one concise shipping judgment")
+    if not isinstance(judgment, str) or not judgment.strip() or len(judgment) > 120 or "\n" in judgment or "\r" in judgment:
+        raise InvalidReport("The shipping judgment must be one line of at most 120 characters.")
     ids = json.loads((directory / "citation-ids.json").read_text())
     for finding in review["findings"]:
+        if not isinstance(finding, dict):
+            raise InvalidReport("The report contains a malformed finding.")
         summary = finding.get("summary_line")
-        if not isinstance(summary, str) or not summary.strip() or len(summary) > 220 or "\n" in summary:
-            raise ValueError("Each finding needs a standalone summary line of at most 220 characters")
+        if not isinstance(summary, str) or not summary.strip() or len(summary) > 220 or "\n" in summary or "\r" in summary:
+            raise InvalidReport("Each finding needs a standalone summary line of at most 220 characters.")
         for field in ("title", "observable_outcome", "resolution_or_check"):
             if not isinstance(finding.get(field), str) or not finding[field].strip():
-                raise ValueError("Incomplete finding")
-        for citation in finding.get("evidence", []):
+                raise InvalidReport("A finding is missing its title, outcome or next check.")
+        evidence = finding.get("evidence", [])
+        if not isinstance(evidence, list) or not all(isinstance(c, dict) for c in evidence):
+            raise InvalidReport("A finding has malformed evidence.")
+        for citation in evidence:
             source = citation.get("source")
             if isinstance(source, str) and source.startswith("external:"):
                 if source not in ids or ids[source] != citation.get("revision"):
-                    raise ValueError("Unknown or stale external evidence citation")
+                    raise InvalidReport("Unknown or stale external citation.")
     context["coverage_gaps"] = list(dict.fromkeys(context["coverage_gaps"] + review["coverage_gaps"]))
     review.pop("review_unavailable", None)
     review.update(context)
@@ -365,17 +415,13 @@ def report(directory):
 
 
 def finish_review(directory):
-    outcome = os.environ["REVIEW_OUTCOME"]
-    if outcome == "success":
-        try:
-            report(directory)
-            return
-        except (ValueError, KeyError, TypeError, AttributeError, StopIteration, FileNotFoundError, IsADirectoryError):
-            reason = "The reviewer did not return a valid report for these revisions."
-    elif outcome == "skipped":
-        reason = "The reviewer has no configured provider key."
-    else:
-        reason = "The agent could not complete the review. Check provider access and usage limits."
+    try:
+        report(directory)
+        return
+    except InvalidReport as error:
+        reason = str(error)
+    except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError):
+        reason = "The report or its trusted review context could not be read."
 
     # Only use trusted context here. A failed turn may contain partial findings or sensitive errors.
     context = json.loads((directory / "context.json").read_text())

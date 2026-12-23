@@ -8,19 +8,19 @@ Use at your own risk. Provided without warranties. You’re responsible for revi
 
 If Training Companion is already installed, start a new Codex chat with this message:
 
-> Use Training Companion. Walk me through setup.
+> Use Training Companion. Walk me through setup. For browser tasks, open a separate window and group training tabs by provider.
 
 To install it, open **Plugins** in the [ChatGPT desktop app](https://chatgpt.com/download/), search for **Training Companion** and select **+** on the listing from **ablankholm agent kit**. Then start a new chat with the message above.
 
 If the listing is missing, check that you’re in the right workspace. Ask your workspace administrator to make **Training Companion** available from [ablankholm/agent-kit](https://github.com/ablankholm/agent-kit).
 
-Tell the agent what you want to get done in your own words. If you already know the courses or where they are, say so in your first message. During a run you can say “pause,” “continue,” or “what’s left?” in your own words.
+Tell the agent what you want to get done in your own words. If you already know the courses or where they are, say so in your first message. Choose a suggested response or write your own. You can pause, resume or check progress at any time.
 
 ## What to expect
 
-Before looking for courses in your browser, Training Companion opens a separate window in your active profile. It helps you test a ChatGPT notification and place chat on the left and training on the right. You can skip alerts or keep your own layout.
+Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. It helps you test a ChatGPT notification and place chat on the left and training on the right. You can skip alerts or keep your own layout. The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
 
-Ask for a mix of courses and you’ll see a complete suggestion first. Your course plan and stopping point stay separate from playback and other preferences. You can accept those settings together or review them one at a time.
+Ask for a mix of courses and you’ll see a complete suggestion first. Your course plan and stopping point stay separate from playback and other preferences. Choose whether Training Companion should submit factual answers using course material and public web sources when needed, or wait for you each time. You can answer personal questions up front or as they appear. Captions stay on where available to help follow narration. The settings table shows these choices even for a trial that stops before questions. You can accept the suggestions together or review them one at a time.
 
 ## Setup reference for agents
 

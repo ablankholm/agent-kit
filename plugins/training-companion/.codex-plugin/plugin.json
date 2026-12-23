@@ -1,6 +1,6 @@
 {
   "name": "training-companion",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Work through assigned courses together at your chosen pace and keep a private completion report.",
   "skills": "./skills/",
   "interface": {
@@ -8,7 +8,7 @@
     "shortDescription": "Work through courses together and track completion",
     "category": "Productivity",
     "defaultPrompt": [
-      "Use Training Companion. Walk me through setup."
+      "Use Training Companion. Walk me through setup. For browser tasks, open a separate window and group training tabs by provider."
     ]
   }
 }

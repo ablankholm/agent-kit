@@ -2,7 +2,11 @@
 
 Identify the learner dashboard by EasyLlama branding, course assignments and the signed-in provider domain. Confirm external player popups through the course launch. Dashboard and player can have different titles and origins.
 
-Inspect each new course’s player. Speed can revert to standard. Restore the learner’s caption preference if the player resets it. A grade can unlock Next even after an incorrect response. Preserve the result and verify the available action. Keyboard signatures can avoid drawing failures. Verify the complete field value when the preview clips a name.
+Inspect each new course’s player. Speed can revert to standard. Restore and verify captions after a reset unless the learner explicitly declined them. A grade can unlock Next even after an incorrect response. Preserve the result and verify the available action. Keyboard signatures can avoid drawing failures. Verify the complete field value when the preview clips a name.
+
+## Personal questions
+
+If the selected edition includes a confidence rating, name the specific skill and the exact scale in the advance question. Distinguish an initial self-rating from a later reflection. Never carry a rating across those stages. A generic survey label alone does not establish the question.
 
 ## Optional courses
 

@@ -1,6 +1,6 @@
 # KnowBe4
 
-Open **My Training** to find assignments, **Start** or **Resume** a course, or view a completion certificate. Follow the dashboard launch to identify the player, including regional hosts. One known player path is `training.knowbe4.com/modstore/`. Check all windows before launching the course again. Group a new popup unless the learner has chosen a different layout.
+Open **My Training** to find assignments, **Start** or **Resume** a course, or view a completion certificate. Follow the dashboard launch to identify the player, including regional hosts. One known player path is `training.knowbe4.com/modstore/`. Check all windows before launching the course again. Gather newly launched popups into the provider group. Preserve tabs the learner deliberately moved.
 
 ## Personal questions
 
@@ -14,7 +14,7 @@ If concurrent videos stall at the end of their buffered content, finish one stre
 
 ## Completion
 
-Choose **Complete Training** or confirm **Yes** when prompted to close the player. Refresh **My Training** and check for the certificate. If **Start** appears to do nothing after a popup closes, check other windows and the assignment status before retrying.
+Only for a full run, verify that the prompt is about completing the selected course before choosing **Complete Training** or confirming **Yes**. For a partial run, stop before any step that could issue credit. Refresh **My Training** and check for the certificate. If **Start** appears to do nothing after a popup closes, check other windows and the assignment status before retrying.
 
 ## Course catalogue
 

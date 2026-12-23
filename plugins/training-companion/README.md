@@ -41,7 +41,9 @@ Training Companion checks what your task needs before it starts. If something’
 
 For browser tasks, Training Companion checks which Chrome profile you use for your employer’s single sign-on. If you’re using a personal profile, it helps you switch before opening a separate training window. Stay in ChatGPT for browser control requests. Review any prompt there before switching windows. If chat gets covered, use **Command+Tab** on Mac or **Alt+Tab** on Windows to select ChatGPT.
 
-Training Companion helps you place chat on the left and training on the right. You can get help hiding ChatGPT’s sidebars, hide them yourself or skip that step. You can also keep your own layout. With both windows visible, you can try a test notification. If no banner appears, answer in chat and choose **Keep chat visible** to continue or **Check why** for help.
+Before arranging the windows, Training Companion helps you check question notifications and offers a test. Look for a ChatGPT banner over the browser. Click it to return. If none appears, switch back to ChatGPT and choose **No banner** for help or **Continue without alerts** to move on.
+
+Then you can place chat on the left and training on the right or keep your layout. The layout question will be waiting in chat. Finish placing the window before answering. You can get help hiding ChatGPT’s sidebars, hide them yourself or skip that step.
 
 The separate window follows the dashboard being checked, then shows an active course. When that course finishes, the next running course comes into view.
 

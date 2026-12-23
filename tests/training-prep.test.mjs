@@ -26,7 +26,7 @@ function inOrder(source, ...markers) {
 test("Browser work starts with a dedicated window and guided setup, including trials and status checks", () => {
   const start = section("Start here");
   inOrder(start, "Connect a course tab", "references/desktop-setup.md", "Before discovery",
-    "one dedicated window", "ChatGPT banner", "left half", "right half",
+    "one dedicated window", "Prepare controls in chat", "left half", "right half", "ChatGPT banner",
     "Follow the chosen goal", "Plan the run", "Confirm settings", "Run the plan");
   assert.match(start, /browser-based status.*trials and resumes/);
   assert.match(start, /Skip desktop setup.*greeting.*report.*connector-only/);
@@ -154,29 +154,144 @@ test("Discovery is scoped to the confirmed training profile and run-owned tabs",
   assert.doesNotMatch(section("Run the plan"), /windows\.create|create a normal window/i);
 });
 
-test("A real question tests banners once while chat is in the background", () => {
-  const alerts = section("1. Test a ChatGPT banner", desktop);
-  inOrder(alerts, "question notifications", "on-screen banners", "return shortcut", "Send test",
-    "ChatGPT is in the background", "request_user_input_async", "Yes, I saw the banner",
-    "No banner", "Only a learner report", "Test again");
-  assert.equal(desktop.match(/request_user_input_async/g)?.length, 1);
-  assert.match(alerts, /Continue without alerts/);
-  assert.match(alerts, /full-screen rule/);
-  assert.match(alerts, /Keep chat visible/);
+test("Control is prepared before a switch, including native access when needed", () => {
+  const setup = section("Open the training window first");
+  inOrder(setup, "Stay in ChatGPT", "windows.create(", "Prepare controls in chat",
+    "left half", "right half", "Make room for chat", "Test a ChatGPT banner");
+  assert.match(section("Check the browser"), /before the first.*control.*Allow/i);
+  const prepare = section("1. Prepare controls in chat", desktop);
+  inOrder(prepare, "while ChatGPT is visible", "initial tab", "native", "before the first switch");
+  assert.match(prepare, /only.*training window/i);
+  assert.match(prepare, /denied.*never retry/i);
+  assert.match(prepare, /recheck.*profile.*window.*tab/i);
+  assert.match(prepare, /manual|learner/i);
+  assert.match(prepare, /interrupted.*never.*refocus/i);
+  assert.doesNotMatch(desktop, /Training window ready|wait for.*banner.*before pressing/i);
 });
 
-test("The learner places chat first, receives the browser shortcut before focus, then verifies both", () => {
-  inOrder(desktop, "## 1. Test", "## 2. Put ChatGPT", "separately for each app",
+test("The learner can place both windows and return without any notification", () => {
+  inOrder(desktop, "## 1. Prepare", "## 2. Put ChatGPT", "separately for each app",
     "custom bindings", "Fn (Globe)+Control+←", "keyboard remaps", "Windows+→",
     "ChatGPT is on the left", "## 3. Put the training browser", "[right shortcut]",
-    "Bring the training window forward", "windows.update(windowId", "selected tab",
-    "Both visible", "Only now begin discovery");
+    "[return shortcut]", "Bring the training window forward", "Both visible",
+    "## 4. Make room for chat", "## 5. Test a ChatGPT banner", "Only now begin discovery");
   assert.match(desktop, /Exit Full Screen/);
   assert.match(desktop, /If uncertain, do not direct a key press/);
   assert.match(desktop, /Keep my layout/);
-  assert.match(desktop, /only after confirming the foreground.*Training window ready/);
   assert.match(desktop, /Never ask for keys on an ambiguous window/);
   assert.match(desktop, /handoff as the ready signal/);
+  assert.match(desktop, /Command\+Tab.*Alt\+Tab/);
+});
+
+test("One clean question tests delivery with a visible fallback and a bounded retry", () => {
+  const alerts = section("5. Test a ChatGPT banner", desktop);
+  inOrder(alerts, "both windows", "Send test", "trainingSwitch", "request_user_input_async",
+    "Yes, I saw the banner", "No banner", "Only a learner report", "Test again");
+  assert.equal(desktop.match(/request_user_input_async/g)?.length, 1);
+  assert.doesNotMatch(alerts, /getApp\(|listApps\(|getAXState\(|windows\.update\(/);
+  assert.match(alerts, /no.*permission.*between/i);
+  assert.match(alerts, /never.*automatically/i);
+  assert.match(alerts, /one.*retest/i);
+  assert.match(alerts, /Continue without alerts/);
+  assert.match(alerts, /Keep chat visible/);
+  const [ready, result, missed, repeated] = pickers(alerts);
+  assert.deepEqual(ready.options, ["Send test", "Continue without alerts"]);
+  assert.deepEqual(result.options, ["Yes, I saw the banner", "No banner", "Continue without alerts"]);
+  assert.deepEqual(missed.options, ["Keep chat visible", "Check why", "Test again"]);
+  assert.deepEqual(repeated.options, ["Keep chat visible", "Check why", "Pause setup"]);
+  assert.doesNotMatch(repeated.title, /test again/i);
+});
+
+test("Missed banners use evidence from the right app and context", () => {
+  const help = section("Check why", desktop);
+  assert.match(help, /question notifications.*permission.*completion/i);
+  assert.match(help, /while (?:Chrome|the browser) is (?:still )?active.*Focus/);
+  assert.match(help, /switching.*back/i);
+  assert.match(help, /Notification Centre.*Desktop/);
+  assert.match(help, /mirroring.*sharing/);
+  assert.match(help, /full-screen rule/);
+  assert.match(help, /never change.*Focus/i);
+  assert.match(help, /do not.*Codex/i);
+});
+
+test("The prepared Chrome switch runs once and fails closed on stale or interrupted setup", async () => {
+  const code = section("1. Prepare controls in chat", desktop).match(/```javascript\n([\s\S]+?)\n```/)?.[1];
+  assert.ok(code);
+  const show = runInNewContext(code + "\ntrainingSwitch");
+  const blank = {id: 7, windowId: 11, active: true, url: "about:blank"};
+  const win = {id: 11, type: "normal", incognito: false, state: "normal"};
+  const run = async ({overrides, before = {}, after = {}, front = {}, drop = false, interrupt = false, hide = false} = {}) => {
+    let focused = 0;
+    const attempt = {purpose: "test", windowId: 11, tabId: 7, prepared: true,
+      go: true, visible: true, sent: 0, ...overrides};
+    const state = () => focused ? after : before;
+    const management = {
+      tabs: {query: async query => {
+        assert.equal(query.windowId, 11);
+        return state().tabs ?? [blank];
+      }},
+      windows: {
+        get: async id => {
+          assert.equal(id, 11);
+          return {...win, focused: focused > 0, ...state().win};
+        },
+        update: async (id, args) => {
+          assert.equal(id, 11);
+          assert.deepEqual({...args}, {focused: true});
+          focused++;
+          if (interrupt) attempt.interrupted = true;
+          if (hide) attempt.visible = false;
+        },
+        getLastFocused: async () => ({...win, focused: true, ...front})
+      }
+    };
+    const current = async () => !state().stale && !(drop && focused);
+    const ok = await show(management, attempt, current);
+    assert.equal(await show(management, attempt, current), false, "never replay a switch");
+    return [ok, focused];
+  };
+  assert.deepEqual(await run(), [true, 1]);
+  assert.deepEqual(await run({overrides: {sent: 1}}), [true, 1]);
+  assert.deepEqual(await run({overrides: {purpose: "layout", visible: false},
+    before: {win: {state: "maximized"}}}), [true, 1]);
+  for (const overrides of [{go: false}, {prepared: false}, {interrupted: true}, {visible: false},
+    {purpose: "unknown"}, {sent: 2}, {sent: undefined}, {windowId: null}, {tabId: null}]) {
+    assert.deepEqual(await run({overrides}), [false, 0]);
+  }
+  for (const invalid of [{stale: true}, {win: {id: 12}}, {win: {incognito: true}},
+    {win: {type: "popup"}}, {win: {state: "maximized"}}, {win: {state: "fullscreen"}},
+    {win: {state: "minimized"}}, {tabs: []}, {tabs: [blank, blank]},
+    ...[{id: 8}, {active: false}, {windowId: 12}, {url: "https://example.org/"}]
+      .map(tab => ({tabs: [{...blank, ...tab}]}))]) {
+    assert.deepEqual(await run({before: invalid}), [false, 0]);
+    assert.deepEqual(await run({after: invalid}), [false, 1]);
+  }
+  for (const changed of [{front: {focused: false}}, {front: {id: 12}}, {interrupt: true},
+    {drop: true}, {hide: true}, {after: {win: {focused: false}}}, {front: {state: "fullscreen"}},
+    {front: {state: "maximized"}}, {front: {incognito: true}}, {front: {type: "popup"}}]) {
+    assert.deepEqual(await run(changed), [false, 1]);
+  }
+
+  // An interruption at any await must stop the remaining reads and actions.
+  for (let stop = 1; stop <= 8; stop++) {
+    const attempt = {windowId: 11, tabId: 7, purpose: "test", prepared: true,
+      go: true, visible: true, sent: 0};
+    let calls = 0;
+    const step = async value => {
+      if (++calls === stop) attempt.interrupted = true;
+      return value;
+    };
+    const management = {
+      tabs: {query: () => step([blank])},
+      windows: {
+        get: () => step({...win, focused: true}),
+        update: () => step(),
+        getLastFocused: () => step({...win, focused: true})
+      }
+    };
+    assert.equal(await show(management, attempt, () => step(true)), false);
+    assert.equal(calls, stop);
+  }
 });
 
 test("A mixed recommendation is one complete course plan with a separate stopping point", () => {

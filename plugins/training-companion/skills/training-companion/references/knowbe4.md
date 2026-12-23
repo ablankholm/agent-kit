@@ -2,6 +2,12 @@
 
 Open **My Training** to find assignments, **Start** or **Resume** a course, or view a completion certificate. Follow the dashboard launch to identify the player, including regional hosts. One known player path is `training.knowbe4.com/modstore/`. Check all windows before launching the course again. Gather newly launched popups into the provider group. Preserve tabs the learner deliberately moved.
 
+## Optional library
+
+Let the **Library** finish loading before treating an empty message as final. Check active filters and distinguish **In Progress** from unstarted cards. If **View Details** opens a different title, stop. Isolate the intended title with search or a verified library entry, then check the exact heading and **Start** or **Resume** state again. Never start from a mismatched result.
+
+A disabled **Start** or launch dialog can precede the actual popup. Check for the new player before retrying. Match its opener and content, especially when several players share a title. Keep the original launcher available when the player depends on it. Check the matching library entry for saved progress.
+
 ## Personal questions
 
 When the selected phishing module includes a habits survey, offer to collect the learner’s frequency for checking sender details, verifying requests through a known channel, inspecting links and reporting suspected phishing. One observed version used Always, Sometimes and Never. Confirm the actual choices before using an advance answer.

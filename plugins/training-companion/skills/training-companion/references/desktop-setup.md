@@ -1,6 +1,6 @@
 # Set up the training window
 
-Use this guide immediately after creating the dedicated window. On resume, preserve the pending step and recheck only changed controls or layout. Stay on the current step until it works or the learner chooses an alternative. Keep the next action and expected result in one short prompt. Give only the instructions for their system. Never recite the checklist.
+The first question sent over the browser must be the announced banner test. Resolve it or an explicit skip before either placement step. A layout picker can also trigger a banner. Use this guide immediately after creating the dedicated window. On resume, preserve the pending step and recheck only changed controls or layout. Stay on the current step until it works or the learner chooses an alternative. Keep the next action and expected result in one short prompt. Give only the instructions for their system. Never recite the checklist.
 
 ## 1. Prepare controls in chat
 
@@ -12,21 +12,26 @@ Complete this step **while ChatGPT is visible**, even if alerts were skipped. Do
 
 **Every switch.** First give the complete action and return route in chat. Use **Command+Tab** on Mac or **Alt+Tab** on Windows to select ChatGPT. If the host requires manual takeover, use the verified target, give the action and return route, and end the turn. Use the handoff as the ready signal. No simultaneous picker.
 
-For a fresh Chrome setup use this guard with the already authorized management handle. Supply the saved IDs, `sameProfile` (a fresh check against the confirmed connection), and one attempt for the learner’s explicit go-ahead. Set `prepared` only after resolving required controls, `go` only for the chosen switch, and `visible` only for a layout that keeps chat readable with the browser active. Use `purpose: "layout"` or `purpose: "test"`. For a test set `sent` to the number of test questions sent in this setup, initially zero. Never reset it on a retry. On Chrome, use `() => trainingChrome(confirmed, bound)` for `sameProfile` with the existing verified handle. Never acquire a handle during the switch. Consume the attempt once. Run the whole switch in one call. Other hosts or resumed nonblank windows need equivalent checks against the exact run-owned target. Never replace a live page with a blank.
+For a fresh Chrome setup use this guard with the already authorized management handle. Supply the saved IDs, `sameProfile` (a fresh check against the confirmed connection), and one attempt for the learner’s explicit go-ahead. Set `prepared` after resolving controls, `briefed` after giving the warning and return shortcut in chat, and `go` only for the learner’s explicit choice on this attempt. Keep `alerts` and `sent` in run state. Start at `"untested"` and zero. For `purpose: "test"` allow a maximized window because the learner knows how to return. For `purpose: "layout"` require a settled alert choice and `checkOpen` from the pending layout picker. On Chrome, use `() => trainingChrome(confirmed, bound)` for `sameProfile` with the existing verified handle. Never acquire a handle during the switch. Consume the attempt once. Run the whole switch in one call. Other hosts or resumed nonblank windows need equivalent checks against the exact run-owned target. Never replace a live page with a blank.
 
 ```javascript
 async function trainingSwitch(management, attempt, sameProfile) {
   if (attempt.used || attempt.go !== true) return false;
   attempt.used = true;
   const {windowId, tabId, purpose} = attempt;
-  const ready = () => !attempt.interrupted && attempt.prepared === true &&
-    (purpose === "layout" || (purpose === "test" && attempt.visible === true &&
-      [0, 1].includes(attempt.sent)));
+  const ready = () => {
+    if (attempt.interrupted || attempt.prepared !== true || attempt.briefed !== true) return false;
+    if (purpose === "layout") return attempt.checkOpen === true &&
+      ["confirmed", "skipped"].includes(attempt.alerts);
+    return purpose === "test" && (
+      (attempt.alerts === "untested" && attempt.sent === 0) ||
+      (attempt.alerts === "missed" && attempt.sent === 1));
+  };
   if (windowId == null || tabId == null || !ready()) return false;
 
   function target(win) {
     return win.id === windowId && win.type === "normal" && win.incognito === false &&
-      (win.state === "normal" || (purpose === "layout" && win.state === "maximized"));
+      (win.state === "normal" || win.state === "maximized");
   }
 
   async function matches(requireFocus) {
@@ -49,7 +54,50 @@ async function trainingSwitch(management, attempt, sameProfile) {
 
 A false result, error, lost focus, changed target, unexpected approval or interrupted call invalidates this attempt, even if a later result says true. Set `attempt.interrupted` on any host interruption and discard the result. Stop and never silently refocus. Respect host refusals. Reconcile any pending question or handoff in chat first. If no question was sent, offer a new attempt only after resolving the interruption, or continue with manual placement or visible chat. Record an interrupted test as unverified. It does not count as a missed banner.
 
-## 2. Put ChatGPT on the left
+## 2. Test a ChatGPT banner
+
+Keep ChatGPT in front. Do this **before any layout instructions**, even for a maximized training window. On resume recover a pending answer first. Reuse a confirmed test or explicit skip for this desktop. Never infer either from window placement or another banner.
+
+1. Check **question notifications** in ChatGPT Settings → Notifications. Permission requests and turn completion have separate switches. Use a native picker with **Questions are on**, **Help me check** and **Continue without alerts**.
+2. Check permission and **on-screen banners** for ChatGPT under System Settings → Notifications on Mac or Settings → System → Notifications on Windows. Offer **Both are on**, **Help me check** or **Continue without alerts**. Skip known answers. If settings are hidden, offer the test. Only the learner changes settings.
+3. Back in chat, substitute the actual return shortcut in the warning below. Wait for the choice. Without a safe return route, verified controls or native question support, stay in chat and offer **Continue without alerts**, **Help with setup** or **Pause setup**.
+
+```json
+{"questions":[{"title":"I’ll bring the training window forward. Look for a ChatGPT banner with a test question. Click it to return. If none appears, use [return shortcut] to select ChatGPT. Ready?","options":["Send test","Continue without alerts"]}]}
+```
+
+On **Send test**, prepare the question and attempt in memory, then use `trainingSwitch` for the test. Confirm ChatGPT is in the background with the intended browser active. Use the verified window’s [current focus](https://developer.chrome.com/docs/extensions/reference/api/windows) and selected tab together where supported. If the host cannot establish this, stop and offer the fallback in step 3. Do not start another focus check. No app binding, app inventory or desktop inspection during a test or retest. With a clean switch, immediately send the following single native question through `request_user_input_async` or the host’s equivalent. No additional tools, permission requests, commentary or delay between the switch and question. This is the test. Wait for its answer. Never simulate a notification or assume a delivery deadline. If the learner returned early, keep the pending question open. On sending, increment `sent` and mark `alerts` as `"pending"`. Preserve both across reconnects. Never start placement while a test or recovery decision is open.
+
+```json
+{"questions":[{"title":"Training Companion test. Did you see a ChatGPT banner while the browser was active?","options":["Yes, I saw the banner","No banner","Continue without alerts"]}]}
+```
+
+Only a learner report of a visible question banner sets `alerts` to `"confirmed"`. **No banner** sets it to `"missed"`. Neither a permission alert, an in-chat question nor enabled settings count. Never retry automatically. On the first miss, offer the following choice. Reuse a clear preference if given.
+
+```json
+{"questions":[{"title":"I recommend keeping chat visible. If you retry, look for the banner and use [return shortcut] if it’s missing. What would you like to do?","options":["Keep chat visible","Check why","Test again"]}]}
+```
+
+Allow one explicitly requested retest per setup, with a fresh switch and the same safeguards. Include the same warning and return shortcut in every retest offer. **Test again** is the go-ahead. After a second miss, end the test sequence and use this picker. Do not restart it after help or on resume.
+
+```json
+{"questions":[{"title":"We can continue with questions here in chat. How would you like to proceed?","options":["Keep chat visible","Check why","Pause setup"]}]}
+```
+
+**Keep chat visible** or **Continue without alerts** sets `alerts` to `"skipped"`. Skip remaining checks and tests. This does not disable system banners. Continue with placement in chat. **Check why** uses the guidance below. **Pause setup** preserves the next step. After a confirmed result or skip, return to chat for step 3.
+
+### Check why
+
+Use **Learner choices** for one check at a time. Start with the first unresolved cause. Skip confirmed settings. Include **Keep chat visible** as an exit. Offer a retest only if still available. Never change Focus, notifications or app settings for the learner.
+
+- Confirm [ChatGPT question notifications](https://learn.chatgpt.com/docs/notifications?surface=app) in Settings. Permission requests and turn completion have separate controls. Use the app hosting this chat. Do not redirect a ChatGPT user to Codex settings.
+- **Mac.** If the switches were on, first guide the learner to check **while the browser is still active**. “With Chrome in front, open Control Center → Focus. Check which mode is on, then come back to chat.” Substitute the actual browser. Offer **A Focus is on**, **Focus is off** or **Keep chat visible**. [App schedules](https://support.apple.com/en-gb/guide/mac-help/mchl613dc43f/mac) can silence ChatGPT and switching back can turn that Focus off. If active, guide inspection of allowed or silenced apps for that Focus. Never assume it caused the miss.
+- **Mac.** If needed, ask the learner to check only for the test in **Notification Centre**. A history entry without a visible banner suggests checking **Desktop** presentation. In [System Settings → Notifications → ChatGPT](https://support.apple.com/en-gb/guide/mac-help/mh40583/mac), check Allow Notifications and on-screen alerts. If mirroring or sharing a display, macOS may pause alerts. Explain the privacy risk of showing them to others. Do not ask for notification history or screenshots.
+- **Windows.** Check **Settings → System → Notifications → ChatGPT** and banners. Check [Do not disturb](https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows) and its automatic full-screen rule if applicable.
+
+If still unresolved, say delivery is unverified. Offer visible chat or pause. No repeated troubleshooting or promises about other viewing modes.
+
+## 3. Put ChatGPT on the left
 
 Return to the conversation. Keep both apps on the same display and desktop. If either is in full screen or a separate Space, first guide the learner out using its visible **Exit Full Screen** control. If there’s no desktop chat window, offer to switch to the desktop app or explicitly keep the current layout.
 
@@ -60,17 +108,27 @@ Check the effective **single-window** command separately for each app before giv
 
 If ChatGPT already occupies the left half, skip the keystroke. Otherwise give just the left action now. “With this ChatGPT window active, press **[left shortcut]** once. ChatGPT should fill the left half.” Substitute the actual menu action if needed. Offer **ChatGPT is on the left**, **Help me fix it** or **Keep my layout**. Wait. **Keep my layout** skips the remaining placement steps and preserves the learner’s windows.
 
-## 3. Put the training browser on the right
+## 4. Put the training browser on the right
 
 After confirming the left half, resolve the browser’s own right command without changing focus. If both windows are already in place, skip the switch. Otherwise identify a cue the learner can recognize, such as the single empty tab in the new window with the confirmed profile and no everyday tabs. A blank page alone is insufficient. If two windows look alike, help distinguish them via the browser’s window menu or offer **Keep my layout**. Never ask for keys on an ambiguous window.
 
-**Before switching**, give the actual cue, action and way back together in one picker. “I’ll bring up [cue]. In that window, use [right shortcut] once to put it on the right. If it looks different, nothing happens or chat stays hidden after that, use [return shortcut] to select ChatGPT.” Use the menu path if the shortcut is uncertain. Offer **Bring the training window forward**, **Show me another way** or **Keep my layout**. Wait. Never depend on a banner or a follow-up instruction behind Chrome.
+**Before switching**, give the cue, actual menu action or shortcut, banner warning and way back in chat. Use the following picker only if the host supports a nonblocking result question and a safe switch.
 
-**On their go-ahead**, use `trainingSwitch` for layout. Check the foreground and selected tab together. A title, preview, last window ID or requested focus flag alone proves nothing. If uncertain, do not direct a key press. For **Show me another way**, guide manual placement using the visible window menu or edge drag for their platform.
+```json
+{"questions":[{"title":"I’ll bring up [cue]. Use [right shortcut] once to place it on the right. If a banner appears, finish the move before answering. If the window looks wrong or chat stays hidden, use [return shortcut] to return. Ready?","options":["Bring the training window forward","Guide me manually","Keep my layout"]}]}
+```
 
-**Verify the result.** Look for both windows visible together. If needed, ask once in chat, “Can you see this chat on the left and the training window on the right?” Offer **Both visible**, **Help me fix it** or **Keep my layout**. Fix only the missing half. A clear learner confirmation suffices. Record an accepted alternate layout without claiming a split.
+On **Bring the training window forward**, open this single result picker **while ChatGPT is still in front**. It will be waiting when the learner returns.
 
-## 4. Make room for chat
+```json
+{"questions":[{"title":"After moving the training window, can you see ChatGPT on the left and training on the right?","options":["Both visible","Help me fix it","Keep my layout"]}]}
+```
+
+Only after the nonblocking call succeeds, set `checkOpen` and immediately run the approved `trainingSwitch` for layout once. If the picker failed, was already answered or the learner interrupted, do not switch. Check the foreground and selected tab together. If uncertain, do not direct a key press. Wait for the existing answer. Never send a new layout picker after the switch. A layout banner proves nothing about the test.
+
+For **Guide me manually** or a blocking-only host, keep chat active. Give the cue, exact placement action and return shortcut inside the result picker so the learner can move the window themselves before answering. Respect a required takeover instead of opening a picker. Fix only the missing half. Record an accepted alternate layout without claiming a split.
+
+## 5. Make room for chat
 
 After both halves are confirmed, even if the windows were already side by side, offer this once using **Learner choices**. Use the host’s final write-in field when present. If the learner chose **Keep my layout** instead of a split, skip this step. Respect an earlier answer or request to leave the panels alone.
 
@@ -83,46 +141,7 @@ After both halves are confirmed, even if the windows were already side by side, 
 - **I’ll do it myself.** Leave the controls to the learner. Continue without instructions or another confirmation.
 - **Skip.** Leave everything as it is and continue immediately. Honor a custom request for just one panel. Remember the outcome across interruptions and provider changes.
 
-## 5. Test a ChatGPT banner
-
-Check that both windows will stay visible with the browser active. Use the existing layout confirmation. Respect an earlier skip or confirmed result on the same desktop unless the learner reports a problem. If they chose **Keep my layout**, test only if both windows are known to stay visible. If chat would be hidden, the native question tool is missing or focus cannot be verified safely, leave alerts unverified. Offer **Continue without alerts**, **Help with setup** or **Pause setup**. Explain how to check chat when the browser covers it. Do not switch to test.
-
-Test delivery first. Skip settings questions unless the learner needs help. Substitute the actual return shortcut. Send this picker once.
-
-```json
-{"questions":[{"title":"I’ll activate the training window and send one question. Look for a ChatGPT banner. If none appears, answer here in chat. If chat gets covered, use [return shortcut] to come back. Ready?","options":["Send test","Continue without alerts"]}]}
-```
-
-On **Send test**, prepare the question and attempt in memory, then use `trainingSwitch` for the test. Confirm ChatGPT is in the background with the intended browser active. Use the verified window’s [current focus](https://developer.chrome.com/docs/extensions/reference/api/windows) and selected tab together where supported. If the host cannot establish this, use the unverified path. Do not start another focus check. No app binding, app inventory or desktop inspection during a test or retest. With a clean switch, immediately send the following single native question through `request_user_input_async` or the host’s equivalent. No additional tools, permission requests, commentary or delay between the switch and question. This is the test. Wait for its answer. Never simulate a notification or assume a delivery deadline. If the learner returned early, keep the pending question open. Count only questions actually sent and preserve the count across replies and reconnects.
-
-```json
-{"questions":[{"title":"Training Companion test. Did you see a ChatGPT banner while the browser was active?","options":["Yes, I saw the banner","No banner","Continue without alerts"]}]}
-```
-
-Only a learner report of a visible question banner confirms delivery. Neither a permission alert, an in-chat question nor enabled settings count. Never retry automatically. On the first miss, offer the following choice. Reuse a clear preference if given.
-
-```json
-{"questions":[{"title":"The banner didn’t appear. I recommend keeping chat visible so you can still see questions and permission requests. What would you like to do?","options":["Keep chat visible","Check why","Test again"]}]}
-```
-
-Allow one explicitly requested retest per setup, with a fresh switch and the same safeguards. **Test again** is the go-ahead. After a second miss, end the test sequence and use this picker. Do not restart it after help or on resume.
-
-```json
-{"questions":[{"title":"The second banner didn’t appear. You can continue with questions here in chat. How would you like to proceed?","options":["Keep chat visible","Check why","Pause setup"]}]}
-```
-
-**Keep chat visible** or **Continue without alerts** settles the fallback for this run. Keep the chosen layout and native questions, with no further tests. If the layout hides chat, explain the return shortcut and when to check back before proceeding. **Check why** uses the guidance below. **Pause setup** preserves the next step. Only now begin discovery, once layout and alerts are settled.
-
-### Check why
-
-Use **Learner choices** for one check at a time. Start with the first unresolved cause. Skip confirmed settings. Include **Keep chat visible** as an exit. Offer a retest only if still available. Never change Focus, notifications or app settings for the learner.
-
-- Confirm [ChatGPT question notifications](https://learn.chatgpt.com/docs/notifications?surface=app) in Settings. Permission requests and turn completion have separate controls. Use the app hosting this chat. Do not redirect a ChatGPT user to Codex settings.
-- **Mac.** If the switches were on, first guide the learner to check **while the browser is still active**. “With Chrome in front, open Control Center → Focus. Check which mode is on, then come back to chat.” Substitute the actual browser. Offer **A Focus is on**, **Focus is off** or **Keep chat visible**. [App schedules](https://support.apple.com/en-gb/guide/mac-help/mchl613dc43f/mac) can silence ChatGPT and switching back can turn that Focus off. If active, guide inspection of allowed or silenced apps for that Focus. Never assume it caused the miss.
-- **Mac.** If needed, ask the learner to check only for the test in **Notification Centre**. A history entry without a visible banner suggests checking **Desktop** presentation. In [System Settings → Notifications → ChatGPT](https://support.apple.com/en-gb/guide/mac-help/mh40583/mac), check Allow Notifications and on-screen alerts. If mirroring or sharing a display, macOS may pause alerts. Explain the privacy risk of showing them to others. Do not ask for notification history or screenshots.
-- **Windows.** Check **Settings → System → Notifications → ChatGPT** and banners. Check [Do not disturb](https://support.microsoft.com/en-us/windows/experience/notifications-and-do-not-disturb-in-windows) and its automatic full-screen rule if applicable.
-
-If still unresolved, say delivery is unverified. Offer visible chat or pause. No repeated troubleshooting or promises about other viewing modes.
+Only now begin discovery, once alerts and layout are settled.
 
 ## Keep the work visible
 

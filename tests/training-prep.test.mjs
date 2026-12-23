@@ -26,7 +26,7 @@ function inOrder(source, ...markers) {
 test("Browser work starts with a dedicated window and guided setup, including trials and status checks", () => {
   const start = section("Start here");
   inOrder(start, "Connect a course tab", "references/desktop-setup.md", "Before discovery",
-    "one dedicated window", "Prepare controls in chat", "left half", "right half", "ChatGPT banner",
+    "one dedicated window", "Prepare controls in chat", "ChatGPT banner", "left half", "right half",
     "Follow the chosen goal", "Plan the run", "Confirm settings", "Run the plan");
   assert.match(start, /browser-based status.*trials and resumes/);
   assert.match(start, /Skip desktop setup.*greeting.*report.*connector-only/);
@@ -157,7 +157,7 @@ test("Discovery is scoped to the confirmed training profile and run-owned tabs",
 test("Control is prepared before a switch, including native access when needed", () => {
   const setup = section("Open the training window first");
   inOrder(setup, "Stay in ChatGPT", "windows.create(", "Prepare controls in chat",
-    "left half", "right half", "Make room for chat", "Test a ChatGPT banner");
+    "Test a ChatGPT banner", "left half", "right half", "Make room for chat");
   assert.match(section("Check the browser"), /before the first.*control.*Allow/i);
   const prepare = section("1. Prepare controls in chat", desktop);
   inOrder(prepare, "while ChatGPT is visible", "initial tab", "native", "before the first switch");
@@ -170,11 +170,11 @@ test("Control is prepared before a switch, including native access when needed",
 });
 
 test("The learner can place both windows and return without any notification", () => {
-  inOrder(desktop, "## 1. Prepare", "## 2. Put ChatGPT", "separately for each app",
+  inOrder(desktop, "## 1. Prepare", "## 2. Test a ChatGPT banner", "## 3. Put ChatGPT", "separately for each app",
     "custom bindings", "Fn (Globe)+Control+←", "keyboard remaps", "Windows+→",
-    "ChatGPT is on the left", "## 3. Put the training browser", "[right shortcut]",
+    "ChatGPT is on the left", "## 4. Put the training browser", "[right shortcut]",
     "[return shortcut]", "Bring the training window forward", "Both visible",
-    "## 4. Make room for chat", "## 5. Test a ChatGPT banner", "Only now begin discovery");
+    "## 5. Make room for chat", "Only now begin discovery");
   assert.match(desktop, /Exit Full Screen/);
   assert.match(desktop, /If uncertain, do not direct a key press/);
   assert.match(desktop, /Keep my layout/);
@@ -184,8 +184,8 @@ test("The learner can place both windows and return without any notification", (
 });
 
 test("One clean question tests delivery with a visible fallback and a bounded retry", () => {
-  const alerts = section("5. Test a ChatGPT banner", desktop);
-  inOrder(alerts, "both windows", "Send test", "trainingSwitch", "request_user_input_async",
+  const alerts = section("2. Test a ChatGPT banner", desktop);
+  inOrder(alerts, "question notifications", "on-screen banners", "Look for a ChatGPT banner", "[return shortcut]", "Send test", "trainingSwitch", "request_user_input_async",
     "Yes, I saw the banner", "No banner", "Only a learner report", "Test again");
   assert.equal(desktop.match(/request_user_input_async/g)?.length, 1);
   assert.doesNotMatch(alerts, /getApp\(|listApps\(|getAXState\(|windows\.update\(/);
@@ -195,6 +195,17 @@ test("One clean question tests delivery with a visible fallback and a bounded re
   assert.match(alerts, /Continue without alerts/);
   assert.match(alerts, /Keep chat visible/);
   const [ready, result, missed, repeated] = pickers(alerts);
+  assert.match(ready.title, /[Cc]lick.*banner|[Cc]lick it/);
+  assert.match(ready.title, /[Ii]f.*none.*return shortcut/);
+  const layout = section("4. Put the training browser on the right", desktop);
+  const [offer, check] = pickers(layout);
+  assert.match(offer.title, /banner.*return shortcut/);
+  assert.equal(offer.options[0], "Bring the training window forward");
+  assert.deepEqual(check.options, ["Both visible", "Help me fix it", "Keep my layout"]);
+  inOrder(layout, "Bring the training window forward", "Both visible", "trainingSwitch");
+  assert.match(layout, /never.*new.*picker.*after.*switch/i);
+  assert.match(section("Learner choices"), /placement.*pending/i);
+  inOrder(read("../../README.md"), "Look for", "banner", "chat on the left");
   assert.deepEqual(ready.options, ["Send test", "Continue without alerts"]);
   assert.deepEqual(result.options, ["Yes, I saw the banner", "No banner", "Continue without alerts"]);
   assert.deepEqual(missed.options, ["Keep chat visible", "Check why", "Test again"]);
@@ -214,6 +225,52 @@ test("Missed banners use evidence from the right app and context", () => {
   assert.match(help, /do not.*Codex/i);
 });
 
+test("A maximized first run announces the test before either half and queues the layout check in chat", async () => {
+  const prepare = section("1. Prepare controls in chat", desktop);
+  const show = runInNewContext(prepare.match(/```javascript\n([\s\S]+?)\n```/)[1] + "\ntrainingSwitch");
+  const [warning, question, miss, stop, bring, layout, panels] = pickers(desktop);
+  assert.match(warning.title, /Look for a ChatGPT banner.*return shortcut/);
+  assert.match(question.title, /^Training Companion test/);
+  assert.ok(miss.options.includes("Test again"));
+  assert.ok(!stop.options.includes("Test again"));
+  assert.match(bring.title, /banner.*return shortcut/);
+  assert.equal(layout.options[0], "Both visible");
+  assert.match(panels.title, /sidebars/);
+  for (const outcome of ["confirmed", "skipped"]) {
+    const events = [];
+    const win = {id: 3, state: "maximized", type: "normal", incognito: false, focused: false};
+    const controls = {
+      windows: {
+        get: async () => win,
+        update: async () => { win.focused = true; events.push("Chrome"); },
+        getLastFocused: async () => win
+      },
+      tabs: {query: async () => [{id: 4, windowId: 3, url: "about:blank", active: true}]}
+    };
+    const attempt = {windowId: 3, tabId: 4, prepared: true, go: true, alerts: "untested", sent: 0};
+    const run = args => show(controls, {...attempt, ...args}, async () => true);
+    assert.equal(await run({purpose: "layout", checkOpen: true}), false);
+    events.push(warning.options[outcome === "confirmed" ? 0 : 1]);
+    attempt.briefed = true;
+    if (outcome === "confirmed") {
+      assert.equal(await run({purpose: "test"}), true);
+      events.push(question.options[0]);
+      win.focused = false;
+      attempt.sent++;
+    }
+    attempt.alerts = outcome;
+    events.push(bring.options[0]);
+    assert.equal(await run({purpose: "layout"}), false);
+    assert.equal(win.focused, false);
+    events.push(layout.title);
+    assert.equal(await run({purpose: "layout", checkOpen: true}), true);
+    assert.deepEqual(events, [
+      ...(outcome === "confirmed" ? ["Send test", "Chrome", "Yes, I saw the banner"] : ["Continue without alerts"]),
+      "Bring the training window forward", layout.title, "Chrome"
+    ]);
+  }
+});
+
 test("The prepared Chrome switch runs once and fails closed on stale or interrupted setup", async () => {
   const code = section("1. Prepare controls in chat", desktop).match(/```javascript\n([\s\S]+?)\n```/)?.[1];
   assert.ok(code);
@@ -223,7 +280,7 @@ test("The prepared Chrome switch runs once and fails closed on stale or interrup
   const run = async ({overrides, before = {}, after = {}, front = {}, drop = false, interrupt = false, hide = false} = {}) => {
     let focused = 0;
     const attempt = {purpose: "test", windowId: 11, tabId: 7, prepared: true,
-      go: true, visible: true, sent: 0, ...overrides};
+      go: true, briefed: true, sent: 0, alerts: "untested", ...overrides};
     const state = () => focused ? after : before;
     const management = {
       tabs: {query: async query => {
@@ -240,7 +297,7 @@ test("The prepared Chrome switch runs once and fails closed on stale or interrup
           assert.deepEqual({...args}, {focused: true});
           focused++;
           if (interrupt) attempt.interrupted = true;
-          if (hide) attempt.visible = false;
+          if (hide) attempt.briefed = false;
         },
         getLastFocused: async () => ({...win, focused: true, ...front})
       }
@@ -251,15 +308,31 @@ test("The prepared Chrome switch runs once and fails closed on stale or interrup
     return [ok, focused];
   };
   assert.deepEqual(await run(), [true, 1]);
-  assert.deepEqual(await run({overrides: {sent: 1}}), [true, 1]);
-  assert.deepEqual(await run({overrides: {purpose: "layout", visible: false},
-    before: {win: {state: "maximized"}}}), [true, 1]);
-  for (const overrides of [{go: false}, {prepared: false}, {interrupted: true}, {visible: false},
+  assert.deepEqual(await run({overrides: {sent: 1, alerts: "missed"}}), [true, 1]);
+  // The reported window was already maximized before the first switch.
+  const maximized = {win: {state: "maximized"}};
+  const chrome = {before: maximized, after: maximized, front: maximized.win};
+  const placement = {purpose: "layout", checkOpen: true};
+  const background = overrides => run({...chrome, overrides});
+  assert.deepEqual(await background({}), [true, 1]);
+  assert.deepEqual(await background({alerts: "missed", sent: 1}), [true, 1]);
+  for (const alerts of ["untested", "pending", "missed", "interrupted", undefined]) {
+    assert.deepEqual(await background({...placement, alerts}), [false, 0]);
+  }
+  for (const alerts of ["confirmed", "skipped"]) {
+    const placed = {...placement, alerts};
+    assert.deepEqual(await background(placed), [true, 1]);
+    assert.deepEqual(await background({...placed, checkOpen: false}), [false, 0]);
+    assert.deepEqual(await background({...placed, briefed: false}), [false, 0]);
+    assert.deepEqual(await background({alerts}), [false, 0]);
+  }
+  for (const overrides of [{go: false}, {prepared: false}, {interrupted: true}, {briefed: false},
+    {briefed: undefined}, {alerts: "pending"}, {sent: 1}, {alerts: "missed", sent: 2},
     {purpose: "unknown"}, {sent: 2}, {sent: undefined}, {windowId: null}, {tabId: null}]) {
     assert.deepEqual(await run({overrides}), [false, 0]);
   }
   for (const invalid of [{stale: true}, {win: {id: 12}}, {win: {incognito: true}},
-    {win: {type: "popup"}}, {win: {state: "maximized"}}, {win: {state: "fullscreen"}},
+    {win: {type: "popup"}}, {win: {state: "fullscreen"}},
     {win: {state: "minimized"}}, {tabs: []}, {tabs: [blank, blank]},
     ...[{id: 8}, {active: false}, {windowId: 12}, {url: "https://example.org/"}]
       .map(tab => ({tabs: [{...blank, ...tab}]}))]) {
@@ -268,14 +341,14 @@ test("The prepared Chrome switch runs once and fails closed on stale or interrup
   }
   for (const changed of [{front: {focused: false}}, {front: {id: 12}}, {interrupt: true},
     {drop: true}, {hide: true}, {after: {win: {focused: false}}}, {front: {state: "fullscreen"}},
-    {front: {state: "maximized"}}, {front: {incognito: true}}, {front: {type: "popup"}}]) {
+    {front: {state: "minimized"}}, {front: {incognito: true}}, {front: {type: "popup"}}]) {
     assert.deepEqual(await run(changed), [false, 1]);
   }
 
   // An interruption at any await must stop the remaining reads and actions.
   for (let stop = 1; stop <= 8; stop++) {
     const attempt = {windowId: 11, tabId: 7, purpose: "test", prepared: true,
-      go: true, visible: true, sent: 0};
+      go: true, briefed: true, sent: 0, alerts: "untested"};
     let calls = 0;
     const step = async value => {
       if (++calls === stop) attempt.interrupted = true;
@@ -396,10 +469,10 @@ function pickers(source) {
 }
 
 test("A split layout offers sidebar help once before discovery, even if already arranged", () => {
-  const panels = section("4. Make room for chat", desktop);
+  const panels = section("5. Make room for chat", desktop);
   inOrder(section("Start here"), "right half", "sidebars", "Follow the chosen goal");
   inOrder(section("Open the training window first"), "Immediately guide setup", "Make room for chat", "Keep that window");
-  inOrder(desktop, "Both visible", "## 4. Make room for chat", "Only now begin discovery");
+  inOrder(desktop, "Both visible", "## 5. Make room for chat", "Only now begin discovery");
   assert.match(panels, /already side by side/i);
   assert.match(panels, /Keep my layout.*skip/i);
   assert.match(panels, /once.*Learner choices/);
@@ -411,7 +484,7 @@ test("A split layout offers sidebar help once before discovery, even if already 
 });
 
 test("Sidebar help stays in ChatGPT, avoids blind toggles and respects both exits", () => {
-  const panels = section("4. Make room for chat", desktop);
+  const panels = section("5. Make room for chat", desktop);
   assert.match(panels, /one.*at a time.*left.*right/i);
   assert.match(panels, /Toggle Pinned Summary.*only if/i);
   assert.match(panels, /never.*reopen.*hidden/i);

@@ -80,13 +80,22 @@ Open the first player before quoting supported speeds. Until then, label the est
 
 ## Run the plan
 
-For status or browsing only, use the dashboards in place. For coursework, including a single course, reuse this run’s dedicated training window or create a normal window in the verified profile. Immediately after creating the dedicated Chrome window, before grouping tabs, send the following two paragraphs verbatim once per run in English, or translate them in full for another language. Keep the second paragraph in bold, including both sidebar instructions on every platform.
+For status or browsing only, use the dashboards in place. For coursework, including a single course, reuse this run’s dedicated training window or create a normal window in the verified profile. Record the window identity and run-owned tab IDs in the private checkpoint.
+
+**Immediately after creating the dedicated Chrome window**, run these steps once per run, before grouping tabs. Skip these steps and the sidebar tips when reusing a window.
+
+1. Choose the executable relative to this skill’s `SKILL.md`. Use `scripts/training-prep/macos/training-prep` on macOS, `scripts/training-prep/windows-x64/training-prep.exe` on Windows x64 or `scripts/training-prep/windows-arm64/training-prep.exe` on Windows ARM64. If the matching file can’t run, skip to the sidebar tips.
+2. Immediately before the first invocation, say only “Running Training Prep.” On macOS append “You’ll likely see an Accessibility prompt. Click Yes or Allow if it appears.”
+3. If the new Chrome window’s title was available and unambiguous at creation, pass two arguments directly to the executable, `ChatGPT` and that title, in order. Never substitute a window ID or interpolate the title into a shell command. On success (`0`), continue to the sidebar tips.
+4. If the title was missing or ambiguous, or the named call failed (`1`), invoke the same file once with **no arguments** while the training window is still the most recently used Chrome window. Don’t repeat the notice or retry further.
+
+Send these two paragraphs even if Training Prep fails or is unavailable. Use the English wording verbatim or translate the notice and tips into the learner’s language. Keep the second paragraph in bold.
 
 > I’ve just opened a new Chrome window. I’ll group your training tabs there by provider.
 >
-> **To see the course and my questions at the same time, give the new Chrome training window and the ChatGPT desktop app half the screen each. In ChatGPT, collapse the left sidebar if it’s open. If a summary appears on the right, choose View → Toggle Pinned Summary to hide it.**
+> **In ChatGPT, collapse the left sidebar if it’s open. If a summary appears on the right, choose View → Toggle Pinned Summary to hide it.**
 
-Continue immediately without changing the learner’s layout or waiting for a reply. Skip the recommendation when reusing a window. Record the window identity and run-owned tab IDs in the private checkpoint.
+Continue grouping immediately without waiting for a reply.
 
 Create one named native group per provider in the training window, with distinct colors. Open a run-owned overview there from the verified stable portal entry, confirm the account and group that tab before launching from it. Keep original dashboards, sign-in tabs and unrelated tabs in their existing windows. If the portal cannot be reopened safely, use the original only for a launch that leaves it intact and opens a separate player. If that is unavailable, ask for the missing access or layout choice. If window creation is unavailable, guide the learner to open a new window in the same profile, or use an existing window they explicitly choose. If the browser integration lacks grouping controls, use the browser’s own tab menu or guide the learner through creating the group and verify it. If grouping is unavailable, explain the blocker and offer a supported browser or one course at a time. Wait for their choice before changing the requested pace.
 

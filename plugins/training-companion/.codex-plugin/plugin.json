@@ -1,6 +1,6 @@
 {
   "name": "training-companion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Work through assigned courses together at your chosen pace and keep a private completion report.",
   "skills": "./skills/",
   "interface": {

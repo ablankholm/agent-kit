@@ -213,7 +213,7 @@ test("Every proposed reply uses one native menu including dynamic actions and cl
   assert.doesNotMatch(instructions, /when you.re ready,? (?:say|type)|you can say|reply (?:with|by typing) [“"]/i);
   assert.match(section("Outstanding items"), /Learner choices/);
   assert.doesNotMatch(instructions, /use no picker|if the host cannot display.*numbered list/i);
-  assert.match(section("Confirm settings"), /inside the picker.*only when there is no picker/);
+  assert.match(choices, /Only if no picker is available, use numbered choices/);
   const stopped = section("Pause and resume");
   inOrder(stopped, "planned stop", "checkpoint", "player position", "native picker", "Stay paused", "Resume");
   assert.match(stopped, /no second menu.*silence/i);
@@ -265,51 +265,96 @@ test("Active selection is verified separately from focus before the first portal
   assert.doesNotMatch(instructions, /Test reversible navigation/);
 });
 
-const proposal = section("Confirm settings");
-const review = section("Guided settings review");
-const table = proposal.match(/(?:^ *\|.*\|\n)+/m)?.[0] ?? "";
-const rows = table.trim().split("\n").slice(2).map(row => row.trim().split("|").slice(1, -1).map(cell => cell.trim()));
+// Parse the actual native calls from the installed skill, including the choices
+// the learner sees. The host supplies the final write-in automatically.
+function pickers(source) {
+  return [...source.matchAll(/^```json\n([\s\S]*?)\n```$/gm)].map(([, payload]) => {
+    const { questions } = JSON.parse(payload);
+    assert.equal(questions.length, 1, "Each tool call must ask one question");
+    const [{ title, options }] = questions;
+    assert.match(title, /^[^?]+\?$/);
+    assert.ok(options.length >= 2 && options.every(label => label.trim()));
+    assert.equal(new Set(options).size, options.length);
+    assert.doesNotMatch(options.join("\n"), /other|something else|custom|write your own/i);
+    return questions[0];
+  });
+}
 
-test("One visible settings-only table precedes exactly one approval question", () => {
-  assert.match(proposal, /visible chat message immediately before the confirmation menu/);
-  assert.deepEqual(rows.map(([key]) => key),
-    ["Factual questions", "Personal questions", "Captions", "Playback", "Audio", "Optional feedback"]);
-  assert.ok(rows.every(row => row.length === 3 && row.every(Boolean)));
-  assert.doesNotMatch(table, /\?|provider|course title|stop point|browser|checkpoint/i);
-  assert.match(proposal.slice(proposal.indexOf(table) + table.length).trimStart(), /^2\. \*\*Immediately open the native menu once/);
-  assert.equal(instructions.match(/Would you like to use these suggested settings\?/g)?.length, 1);
-  assert.match(proposal, /Yes, use these settings.*No, walk me through each setting.*write-in/);
-  assert.match(proposal, /explicit yes.*never confirm unchanged settings again/);
-  assert.match(proposal, /plain “no”.*starts \*\*Guided settings review/);
-  assert.match(proposal, /Silence accepts nothing/);
-  assert.match(proposal, /already supplied or approved all applicable preferences/);
+test("A split layout offers sidebar help once before discovery, even if already arranged", () => {
+  const panels = section("4. Make room for chat", desktop);
+  inOrder(section("Start here"), "right half", "sidebars", "Follow the chosen goal");
+  inOrder(section("Open the training window first"), "Immediately guide setup", "Make room for chat", "Keep that window");
+  inOrder(desktop, "Both visible", "## 4. Make room for chat", "Only now begin discovery");
+  assert.match(panels, /already side by side/i);
+  assert.match(panels, /Keep my layout.*skip/i);
+  assert.match(panels, /once.*Learner choices/);
+  const prompts = pickers(panels);
+  assert.equal(prompts.length, 1);
+  assert.match(prompts[0].title, /recommend.*ChatGPT.*sidebars.*room/i);
+  assert.deepEqual(prompts[0].options, ["Walk me through it", "I’ll do it myself", "Skip"]);
+  assert.doesNotMatch(desktop, /if cramped/i);
 });
 
-test("A trial keeps both modes visible without authorizing later work", () => {
-  const preferences = section("Preferences for this run");
-  assert.match(section("Start here"), /both question modes.*trials/);
-  assert.match(proposal, /all six rows.*introduction-only trial/);
-  assert.doesNotMatch(instructions, /omit questions|only applicable preferences|skip.*question rows/i);
-  assert.match(proposal, /Only if you continue.*both question rows/);
-  assert.match(preferences, /explicit.*saved.*defaults/i);
-  assert.match(proposal, /leave unanswered.*submission/i);
-  assert.match(proposal, /known attempt limits.*immediate grading.*factual row before approval/);
-  assert.match(section("Run the plan"), /newly discovered grading limit.*pause.*native picker/);
-  assert.match(read("references/knowbe4.md"), /stall.*within the agreed stopping point/i);
-  assert.match(section("After preferences are settled"), /do not collect.*fill.*submit.*beyond/i);
-  assert.match(review, /deferred.*fixed/i);
+test("Sidebar help stays in ChatGPT, avoids blind toggles and respects both exits", () => {
+  const panels = section("4. Make room for chat", desktop);
+  assert.match(panels, /one.*at a time.*left.*right/i);
+  assert.match(panels, /Toggle Pinned Summary.*only if/i);
+  assert.match(panels, /never.*reopen.*hidden/i);
+  assert.match(panels, /I’ll do it myself.*without.*confirmation/i);
+  assert.match(panels, /Skip.*immediately/i);
+  assert.match(panels, /never.*browser/i);
+});
+
+const settings = section("Confirm settings");
+const menus = pickers(settings);
+
+test("Every editable setting has a separate picker with a reason, default and alternatives", () => {
+  assert.doesNotMatch(instructions + read("../../README.md"),
+    /suggested settings|use these settings|use these choices|settings table|accept the suggestions together|guided settings review/i);
+  assert.doesNotMatch(settings, /^\s*\|/m);
+  assert.match(settings, /one native picker per setting.*one question per tool call/i);
+  assert.match(settings, /wait.*record.*before.*next/i);
+  assert.match(settings, /recommendation.*reason.*inside the picker/i);
+  assert.match(settings, /one write-in.*Learner choices/i);
+  assert.equal(menus.length, 5);
+  const expected = [
+    [/factual.*fewer interruptions/i, ["Choose and submit", "Ask me each time"]],
+    [/personal.*up front.*interruptions/i, ["Ask up front", "Ask as they appear"]],
+    [/fastest.*save time/i, ["Fastest available", "Normal", "1.5×"]],
+    [/sound.*volume/i, ["Keep current sound", "Mute", "Turn sound on"]],
+    [/skip.*optional feedback.*save time/i, ["Skip optional feedback", "Ask me each time"]],
+  ];
+  for (const [index, [reason, choices]] of expected.entries()) {
+    assert.match(menus[index].title, reason);
+    assert.deepEqual(menus[index].options, choices);
+  }
+});
+
+test("Edits, multi-answer replies and resumes only revisit outstanding decisions", () => {
+  assert.match(settings, /saved.*suggestion/i);
+  assert.match(settings, /write-in.*several.*settle/i);
+  assert.match(settings, /first unanswered setting/i);
+  assert.match(settings, /targeted edit.*only.*preserve/i);
+  assert.match(settings, /unsupported controls.*settled answers/i);
+  assert.match(settings, /without another confirmation/i);
+  assert.match(settings, /unopened or paused/i);
   assert.match(section("Follow the chosen goal"), /status only.*stop before launching/i);
 });
 
-test("The actual table and walkthrough distinguish automatic answers from waiting for the learner", () => {
-  const [, suggested, other] = rows.find(([key]) => key === "Factual questions");
-  for (const text of [suggested, review]) {
-    assert.match(text, /course material/i);
-    assert.match(text, /web .*if needed/i);
-    assert.match(text, /correct/i);
-    assert.match(text, /submit/i);
-  }
-  assert.match(other, /ask me .*each/i);
+test("An early stop keeps both modes available without authorizing later work", () => {
+  assert.match(section("Start here"), /both question modes.*trials/);
+  assert.match(settings, /before questions.*both question modes.*separately/i);
+  assert.match(settings, /Only if you continue.*feedback/);
+  assert.match(settings, /leave unanswered.*submission/i);
+  assert.match(settings, /known attempt limits.*immediate grading.*before/i);
+  assert.match(section("Run the plan"), /newly discovered grading limit.*pause.*native picker/);
+  assert.match(read("references/knowbe4.md"), /stall.*within the agreed stopping point/i);
+  assert.match(section("After preferences are settled"), /do not collect.*fill.*submit.*beyond/i);
+});
+
+test("Factual handling explains evidence, corrections and automatic submission", () => {
+  assert.match(menus[0].title, /course material.*web.*public facts.*if needed/i);
+  assert.match(menus[0].title, /show.*correct.*submit.*without waiting/i);
   const run = section("Run the plan");
   assert.match(run, /course material first.*web search.*public.*private/i);
   assert.match(run, /before submitting.*correction/i);
@@ -318,16 +363,10 @@ test("The actual table and walkthrough distinguish automatic answers from waitin
 
 test("Advance answers use provider evidence and the learner's actual responses", () => {
   const prefs = section("Preferences for this run");
-  assert.match(prefs, /before.*table.*EasyLlama.*KnowBe4/i);
+  assert.match(prefs, /before.*EasyLlama.*KnowBe4/i);
   assert.match(prefs, /examples.*never.*assume/i);
-  const [, suggested, other] = rows.find(([key]) => key === "Personal questions");
-  for (const text of [suggested, review]) {
-    assert.match(text, /up front/i);
-    assert.match(text, /prefill/i);
-    assert.match(text, /confidence/i);
-    assert.match(text, /how often.*email/i);
-  }
-  assert.match(other, /ask me .*each/i);
+  assert.match(menus[1].title, /prefill only your answers/i);
+  assert.match(menus[1].title, /confidence.*how often.*email/i);
   const after = section("After preferences are settled");
   assert.match(after, /before launching.*separate/i);
   assert.match(after, /never infer/i);
@@ -337,32 +376,21 @@ test("Advance answers use provider evidence and the learner's actual responses",
   assert.match(read("references/knowbe4.md"), /frequency.*sender details.*links.*reporting/);
 });
 
-test("Captions are managed at launch and resume, with a fallback for missing narration", () => {
-  const [, setting, fallback] = rows.find(([key]) => key === "Captions");
-  assert.match(setting, /^On.*narration/i);
-  assert.match(fallback, /transcript/i);
-  assert.doesNotMatch(setting + fallback + review, /on or off|caption setting|^\- \*\*Captions/im);
-  assert.match(review, /skip.*Captions/i);
+test("English captions are internal across providers, resets and missing tracks", () => {
   const run = section("Run the plan");
-  assert.match(run, /launch.*resume.*enable.*verify.*captions/i);
-  assert.match(run, /transcript.*authorized audio.*hold.*answer/i);
-  assert.match(read("references/easyllama.md"), /restore.*captions/i);
-  assert.match(read("references/knowbe4.md"), /captions.*pause.*clock/i);
-});
-
-test("The walkthrough covers the editable rows in order, one picker at a time", () => {
-  const prompts = [...review.matchAll(/^- \*\*([^*]+?)\.?\*\*[^“\n]*“([^”]+)”/gm)];
-  assert.deepEqual(prompts.map(match => match[1]), rows.map(([key]) => key).filter(key => key !== "Captions"));
-  for (const [, setting, question] of prompts) {
-    assert.match(question, /^I suggest .+\. .+\?$/, setting);
-  }
-  assert.match(review, /one question per tool call.*Wait for the answer/);
-  assert.match(review, /inside the picker question/);
-  assert.match(review, /first unanswered setting/);
-  assert.match(review, /updated table.*Use these choices.*revisit only that setting/);
-  assert.match(review, /without another confirmation/);
-  assert.match(review, /remaining unapproved suggestions/);
-  assert.match(review, /Reselecting the original value settles that row/);
+  const easy = read("references/easyllama.md");
+  const know = read("references/knowbe4.md");
+  assert.doesNotMatch(instructions.split("## Run the plan")[0] + desktop + read("../../README.md"),
+    /caption|subtitle/i);
+  assert.doesNotMatch(instructions + easy + know, /(?:caption|subtitle).*(?:decline|opt out|keep .*off)|keep captions off/i);
+  assert.match(run, /launch.*resume.*reset.*enable.*verify.*English captions/i);
+  assert.match(run, /never offer it as a preference/i);
+  assert.match(run, /never mention.*tool titles.*reports/i);
+  assert.match(run, /never select another language.*interface.*audio language/i);
+  assert.match(run, /no usable English.*transcript.*authorized audio.*hold.*answer/i);
+  assert.match(easy, /English.*subtitle.*checkbox/i);
+  assert.match(easy, /restore.*English.*reset/i);
+  assert.match(know, /English captions.*pause.*clock/i);
 });
 
 test("Provider guidance distinguishes previews, launches, mute and saved progress", () => {

@@ -38,7 +38,40 @@ After the left side is confirmed, resolve the browser’s own right command. Rec
 - **Without banners**, use a unique, learner-visible cue confirmed during the earlier switch, such as a distinct window name shown by the browser. If the windows look identical, have the learner identify the intended window with you first or use the browser’s own window menu to place it while it is visibly selected. Never ask for keys on an ambiguous window. Offer to keep the current layout if identification fails.
 - **If the host requires manual takeover**, use it for the verified target and end the turn with the one action and return instructions. Use the handoff as the ready signal. No simultaneous question. On return, check the result.
 
-**Verify the result.** Look for ChatGPT on the left and this browser on the right, both visible on one display. If that cannot be observed, ask once when the learner returns, “Can you see this chat on the left and the training window on the right?” Offer **Both visible**, **Help me fix it** or **Keep my layout**. A learner’s clear confirmation is sufficient. Fix only the missing half. If the learner explicitly keeps another layout, record that choice without claiming a split. Only now begin discovery.
+**Verify the result.** Look for ChatGPT on the left and this browser on the right, both visible on one display. If that cannot be observed, ask once when the learner returns, “Can you see this chat on the left and the training window on the right?” Offer **Both visible**, **Help me fix it** or **Keep my layout**. A learner’s clear confirmation is sufficient. Fix only the missing half. If the learner explicitly keeps another layout, record that choice without claiming a split. Only now begin discovery. Immediately follow **Keep the work visible** below.
+
+## Keep the work visible
+
+The browser should show the work as it happens. Selecting a tab and focusing its window are separate actions. Never leave the setup blank selected while exploring the portal or running players in the background.
+
+1. **Show discovery immediately.** Once setup is resolved, navigate the first controlled tab to the approved launcher or portal. As soon as it loads, select it and verify it before the first exploration click. Follow each provider’s working dashboard, library or preview as you switch tasks. Leave a useful page visible through planning. Never cycle through account details or empty tabs. If still waiting for a portal link, explain what is missing.
+2. **Show the first live player.** Switch to it as soon as verified, before launching another. Keep it visible while it progresses. Switch temporarily to another tab for launch, playback, focus, pause, recovery, verification or a learner decision as needed. Restore the first progressing player afterward. If it finishes, stalls, pauses or closes, immediately show the next progressing course. Skip finished or blocked players. Avoid rapid rotation. Follow the player that requires focus to play.
+3. **Protect the learner’s place.** Select the exact target before a handoff, then hold that view while the learner signs in, answers, reads or controls the browser. Respect deliberate tab changes. Avoid repeatedly raising Chrome over chat. Reconcile after return. When nothing is running, show a paused player, requested review or final receipt as appropriate. After cleanup, recheck the selection.
+
+### Choose and verify the tab
+
+On Chrome with management, use `management.tabs.query({windowId})` on the verified connection. Keep raw results private. Match a controlled handle’s `id` to exactly one native ID by string equality where supported. Treat `providerTabId` as opaque. If identities differ, use a documented mapping or stop to resolve them. Never guess from a title or order.
+
+Use this helper at discovery changes, player launches, state changes and after temporary switches. Supply only verified run-owned target IDs. Set `portal` during discovery, `players` in launch order for currently progressing courses, `temporary` for a necessary switch and `fallback` for a pause or receipt. Set `hold` when the learner controls the view. Clear temporary targets as soon as their action ends.
+
+```javascript
+function trainingView(tabs, windowId, {hold, temporary, players = [], portal, fallback}) {
+  if (hold || windowId == null) return null;
+  const target = temporary ?? players[0] ?? portal ?? fallback;
+  if (target == null) return null;
+  const here = tabs.filter(t => t.windowId === windowId);
+  const selected = here.filter(t => t.active === true);
+  const matches = here.filter(t => t.id != null && String(t.id) === String(target));
+  if (selected.length !== 1 || matches.length !== 1) return null;
+  const [tab] = matches;
+  if (tab.active !== false || !/^https?:\/\//i.test(tab.url)) return null;
+  return tab.id;
+}
+```
+
+- For a returned ID, select that tab using a documented activation control. The Chrome management adapter can reject the active property. Do not probe it. If permitted, use Computer Use on the **native tab strip** of the verified training window. Match the group, tab and current position together, click the unambiguous tab and verify it. Respect access refusals. Never close other tabs to force selection.
+- A null result means no click. During a hold, leave the view alone. Otherwise confirm the intended tab is already selected or reconcile loading, missing and ambiguous tabs. Refresh the eligible player list after a closure. Never treat a missing match as success.
+- After any change, read the selected tab again. Require the expected active ID in the correct window and verify the actual page. A focus flag, automation preview or successful navigation alone cannot prove selection. If a switch fails, give one precise cue to select the target and confirm it through **Learner choices** or the host’s required takeover. Keep dependent work paused until verified. Never claim the learner can see an unverified page.
 
 ## Later requests for attention
 

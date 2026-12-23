@@ -10,13 +10,13 @@ A disabled **Start** or launch dialog can precede the actual popup. Check for th
 
 ## Personal questions
 
-When the selected phishing module includes a habits survey, offer to collect the learner’s frequency for checking sender details, verifying requests through a known channel, inspecting links and reporting suspected phishing. One observed version used Always, Sometimes and Never. Confirm the actual choices before using an advance answer.
+When the selected phishing module includes a habits survey, offer to collect the learner’s frequency for checking sender details, verifying requests through a known channel, inspecting links and reporting suspected phishing. One observed version used Always, Sometimes and Never. Mention the applicable email habits in the settings preview. Confirm the wording and actual choices before using an advance answer. Never assume that a different module contains this survey.
 
 ## Playback
 
-Check each player’s controls. Some offer 2× speed. Older players may offer only captions, volume and playback. Changing captions can pause the video, so check whether the clock advances.
+Check each player’s controls. Some offer 2× speed. Older players may offer only captions, volume and playback. Enable and verify captions for narration unless explicitly declined. Changing captions can pause the video, so check whether the clock advances.
 
-If concurrent videos stall at the end of their buffered content, finish one stream first. Reopen the stalled course with **Resume** on the signed-in dashboard and accept the saved checkpoint. Let the clock settle before pressing Play. The initial countdown can show the full duration while the checkpoint loads.
+If concurrent videos stall, focus one at a time within the agreed stopping point. Never advance past a limit to fix a stall. Preserve each open player. Only if a player needs reopening, verify the account, course and saved position before using **Resume**. Let the clock settle before pressing Play. The initial countdown can show the full duration while the checkpoint loads.
 
 ## Completion
 

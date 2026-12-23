@@ -80,6 +80,17 @@ A caller that runs a bounded model separately can supply `model-result-path`, a 
 
 Use one result literal from `counterexample`, `no_violation` or `evaluation_failed`. The latter covers a model evaluation that ran and failed. Successful setup and an available backend are separate prerequisites. Keep commands free of secrets. A model-only finding still requires source mapping and, where practical, isolated replay before attributing it to the implementation.
 
+### Quint setup time and reuse options
+
+With Quint enabled, setup runs before the reviewer decides whether to simulate. In four hosted runs that installed Quint `0.32.0` from scratch, setup took about 8 to 10 seconds per run. Two timings also included initial PR preparation. Times can vary with the runner and registry.
+
+If 8 to 10 seconds per run is unacceptable for your workflow, or if setup time grows substantially in the future, consider either of these ways to reuse Quint.
+
+- **Preinstall Quint in your runner image.** The action already reuses a matching CLI in a trusted location such as `/usr/local/bin`. A reviewed image can also pin the full dependency tree.
+- **Restore a [GitHub Actions cache](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching).** This requires workflow configuration. A trusted workflow can cache the installation by OS, architecture, Node version and exact Quint version. PR jobs can restore it read-only, verify its integrity and add its `bin` directory under `RUNNER_TOOL_CACHE` to `PATH` before review. Include restore time when comparing runs.
+
+The [setup action](../setup-quint/setup.mjs) checks the exact CLI version. Fresh npm installs disable lifecycle scripts but still resolve transitive dependencies at install time. A version check alone cannot verify the integrity of a restored installation.
+
 ## Supply external evidence
 
 A trusted collector can pass `evidence-bundle-path` to a JSON file under `RUNNER_TEMP`. Bind it to the exact repository, PR, base and head. Limit it to 100,000 bytes, 100 sources, 100 gap entries and 100 optional `scope_status` entries. Use the latter for search scope, counts and pagination status. Use short unique alphanumeric IDs (periods, underscores and hyphens are allowed after the first character). Each source needs a revision or as-of date, applicable scope and passage. Optional `type`, `title` and `status` help explain provenance. The reviewer cites the ID and revision. Keep the ID-to-original-source mapping in the authorized collector.

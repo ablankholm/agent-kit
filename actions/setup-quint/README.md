@@ -1,5 +1,7 @@
 # Set up Quint
 
+See [Quint setup time and reuse options](../change-risk-review/README.md#quint-setup-time-and-reuse-options) for measured fresh install times and ways to reuse the CLI across runs.
+
 Use this action in the same job as the review, before any candidate-controlled step. Pinning the action accepts its default CLI version. The trusted workflow owner can select a different exact version. Pin the action itself to a reviewed full commit SHA when calling it from another repository. For local action syntax, check out the trusted revision first.
 
 ```yaml

@@ -7,6 +7,9 @@ inputs:
   github-token:
     default: ${{ github.token }}
     description: Token with contents and pull-requests read access.
+  local-snapshots:
+    default: 'false'
+    description: Enable isolated, read-only local source for both exact PR revisions in live reviews.
   github-mcp-token:
     description: Optional credential for GitHub's native MCP endpoint with read access to the reviewed repository. Defaults to github-token.
   sourcegraph-mcp-url:
@@ -61,11 +64,19 @@ runs:
         QUINT_VERSION: ${{ inputs.quint-version }}
         QUINT_REASON: ${{ inputs.quint-reason }}
       run: python3 -I "$GITHUB_ACTION_PATH/review.py" prepare
+    - id: snapshots
+      if: steps.prepare.outputs.ready == 'true' && !inputs.evidence-bundle-path && inputs.local-snapshots == 'true'
+      shell: bash
+      env:
+        REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
+        GH_TOKEN: ${{ inputs.github-token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/snapshots.py" prepare
     - id: configure
       if: steps.prepare.outputs.ready == 'true'
       shell: bash
       env:
         REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
+        LOCAL_SOURCE_READY: ${{ steps.snapshots.outputs.ready }}
         REVIEW_CONTEXT_MODE: ${{ inputs.evidence-bundle-path && 'bundle' || 'mcp' }}
         SOURCEGRAPH_MCP_URL: ${{ inputs.sourcegraph-mcp-url }}
         REVIEW_MCP_PROVIDERS: ${{ inputs.mcp-providers }}
@@ -99,5 +110,11 @@ runs:
       env:
         REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
         EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+        LOCAL_SOURCE_READY: ${{ steps.snapshots.outputs.ready }}
         REVIEW_OUTCOME: ${{ steps.review.outcome }}
       run: python3 -I "$GITHUB_ACTION_PATH/review.py" report
+    - if: always() && steps.snapshots.outputs.ready == 'true'
+      shell: bash
+      env:
+        REVIEW_DIRECTORY: ${{ steps.prepare.outputs.directory }}
+      run: python3 -I "$GITHUB_ACTION_PATH/snapshots.py" cleanup

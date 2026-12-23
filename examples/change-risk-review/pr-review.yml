@@ -41,6 +41,7 @@ jobs:
         uses: ablankholm/agent-kit/actions/change-risk-review@REVIEWED_COMMIT_SHA
         with:
           anthropic-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          local-snapshots: 'true'
           pr-number: ${{ inputs.pr }}
           brief: ${{ inputs.brief }}
           mcp-providers: ${{ vars.REVIEW_MCP_PROVIDERS }}

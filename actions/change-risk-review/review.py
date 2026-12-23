@@ -293,9 +293,40 @@ to its mapped source. Describe the concrete user journey and any material covera
     (directory / "prompt.txt").write_text(prompt + json.dumps(envelope, ensure_ascii=True))
 
 
+def record_reads(messages):
+    """Count returned tool calls without logging paths, queries, credentials or passages."""
+    calls = {}
+    counts = {"base": 0, "head": 0, "github": 0}
+    for message in messages:
+        if not isinstance(message, dict) or not isinstance(message.get("message"), dict):
+            continue
+        parts = message["message"].get("content")
+        if not isinstance(parts, list):
+            continue
+        for part in parts:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use" and isinstance(part.get("id"), (str, int)):
+                name = part.get("name")
+                if name in ("mcp__local_source__read_file", "mcp__local_source__search"):
+                    args = part.get("input")
+                    side = args.get("revision") if isinstance(args, dict) else None
+                    if side in ("base", "head"):
+                        calls[part["id"]] = side
+                elif isinstance(name, str) and name.startswith("mcp__github__"):
+                    calls[part["id"]] = "github"
+            elif part.get("type") == "tool_result" and isinstance(part.get("tool_use_id"), (str, int)):
+                key = calls.pop(part.get("tool_use_id"), None)
+                if key and not part.get("is_error"):
+                    counts[key] += 1
+    print("Tool results without a reported error: local base {base}, local head {head}, GitHub {github}.".format(**counts))
+
+
 def report(directory):
     messages = json.loads(Path(os.environ["EXECUTION_FILE"]).read_text())
-    result = next(message for message in reversed(messages) if message.get("type") == "result")
+    if os.environ.get("LOCAL_SOURCE_READY") == "true":
+        record_reads(messages)
+    result = next(message for message in reversed(messages) if isinstance(message, dict) and message.get("type") == "result")
     if result.get("subtype") != "success" or result.get("is_error"):
         raise ValueError("Review execution failed")
     raw = result["result"].strip()

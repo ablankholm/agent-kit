@@ -4,6 +4,14 @@ The action gives Claude the pinned skill, the PR target and approved read-only M
 
 Map an approved model credential to `anthropic-api-key`. GitHub MCP uses `github-mcp-token` or the job’s resolved `github-token`. Optional providers each use a separate secret. Only grant access to source material that the model provider and PR audience may receive.
 
+## Read both revisions locally
+
+Set `local-snapshots: 'true'` in the trusted workflow to let Claude search the repository and read numbered lines without a remote call for every file. The default is off. Use a fresh Linux runner with Git, Python 3.10 or newer and access to GitHub.com. The existing read-only job token is sufficient. Keep GitHub MCP for the PR description, diff, discussions, history and missing files. Other approved connections remain available. Bundled reviews skip this option.
+
+After checking PR eligibility, [snapshot setup](snapshots.py) fetches only the two requested revisions at depth one. It copies text directly from Git objects into private temporary directories outside Claude’s working directory. No candidate checkout step, project setup, hooks or filters run. The [local reader](local_source.py) ships with the pinned action. It runs over standard input and output with a cleared environment and offers only `read_file` and literal `search` on those trees. It needs no network access, new secrets or package installation. Claude can read project instructions as untrusted text. They do not configure the agent. The snapshots are removed after use and never uploaded as artifacts.
+
+Each tree accepts up to 25,000 regular files of at most 1 MiB each and 128 MiB combined. Links, submodules, binary files, non-UTF-8 text and LFS pointers are omitted. If setup fails or a tree exceeds the budget, the agent can still use remote tools. The report records limitations. The review step prints counts of tool results without a reported error for each revision and GitHub, without paths, queries or source text. These counts describe tool use, not coverage.
+
 ## Configure context providers
 
 Pass the trusted JSON object in `mcp-providers` from an Actions variable such as `REVIEW_MCP_PROVIDERS`. Include only endpoints approved for your organization. Supply credentials separately using Actions secrets. Never put credentials, PR-selected endpoints or commands in this JSON. For each entry, choose a credential valid for that specific remote MCP service. A token for a different API or a Slack notification webhook may be unusable here.

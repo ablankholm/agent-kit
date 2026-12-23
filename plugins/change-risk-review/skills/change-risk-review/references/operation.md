@@ -8,9 +8,15 @@
 * PR runner: supply the trusted skill, repo and PR number, exact base/head SHAs, intended rollout if known, read-only repository access, and scoped document tools or a revisioned evidence bundle. Invoke on open, ready-for-review, and changed head; rerun if a relevant spec or rollout input changes before using a stale verdict. Keep any comment/check publishing in a separate trusted wrapper. Treat contributor content and model output as untrusted data, constrain access and output, and do not execute actions suggested by PR text or retrieved documents.
 * Start advisory. Compare with the existing code reviewer on historical misses and clean/near-miss PRs; grade evidence quality, distinct findings, missed outcomes, duplicate noise and false blockers. Promote only narrowly defined, evidence-backed conditions to blocking. An agent finding is a recommendation, not an authorized risk decision. A trusted policy checks freshness, evidence and approvals; require human confirmation to block on an ambiguous judgment or to accept a material exception. Tie exceptions to owner, scope, revision, rationale and expiration. A launch prerequisite is not necessarily a merge gate.
 
-## Optional Quint setup in CI
+## Quint in CI
 
-The [setup-quint action](../../../../../actions/setup-quint/action.yml) prepares the CLI for later steps in the same job. Use trusted caller settings for `enabled` and the exact `version`. Map only explicit `use_quint: true` to enabled. Omitted, `ask` and `false` skip setup in headless mode. Read the `available`, `version` and `reason` outputs before choosing a modeling path. If setup fails, continue the review and report the gap. Only record `executed` after a check actually runs. Preserve counterexamples and evaluation errors.
+The [review action](../../../../../actions/change-risk-review/README.md) supplies trusted enablement by default and prepares Quint `0.32.0`. Set `use-quint: 'false'` on that action to opt out. A standalone headless invocation still requires explicit `use_quint: true`. An omitted choice, `ask` or `false` skips Quint in that setting.
+
+When the tool is available and a material outcome depends on event order, use the Quint MCP tool for a bounded simulation. Map each transition to the reviewed revision, source location and condition. Supply a small state graph and the property to check. Never submit executable code or commands. The tool runs the TypeScript simulator. Check any counterexample against the implementation and replay it in isolation where permitted. A run that finds no violation cannot establish safety.
+
+If setup fails, continue with an explicit trace and report the gap. Distinguish disabled, unavailable and available but unused. Record `executed` only from a trusted run record. Preserve counterexamples and evaluation errors.
+
+For other runners, the [setup-quint action](../../../../../actions/setup-quint/action.yml) only prepares the CLI for later steps in the same job. It defaults to enabled. To honor the standalone skill policy, pass `enabled: 'false'` unless trusted settings explicitly select `use_quint: true`. Read the `available`, `version` and `reason` outputs before running a check.
 
 The consumer supplies the runner, trusted skill, exact revisions, and evidence. Pass a plain-English or YAML brief inline or explicitly name its trusted path. See the [PR workflow example](../../../../../examples/change-risk-review/README.md).
 

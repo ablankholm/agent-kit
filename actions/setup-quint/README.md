@@ -1,6 +1,6 @@
 # Set up Quint
 
-Use this action in the same job as the review, before any candidate-controlled step. The trusted workflow owner approves the exact version by supplying it as a literal or through protected configuration. Pin the action itself to a reviewed full commit SHA when calling it from another repository. For local action syntax, check out the trusted revision first.
+Use this action in the same job as the review, before any candidate-controlled step. Pinning the action accepts its default CLI version. The trusted workflow owner can select a different exact version. Pin the action itself to a reviewed full commit SHA when calling it from another repository. For local action syntax, check out the trusted revision first.
 
 ```yaml
 - uses: ./actions/setup-quint
@@ -10,7 +10,7 @@ Use this action in the same job as the review, before any candidate-controlled s
     version: '0.32.0'
 ```
 
-Omitting `enabled` returns `available=false`, an empty version and `reason=opted_out` without inspecting or installing tools. Map headless `ask` to `false` in the trusted caller. Enabling setup requires an exact stable three-part version. Invalid inputs fail the step with `reason=invalid_input` before any external command runs.
+By default this action prepares Quint `0.32.0`. Set `enabled: 'false'` to opt out. This returns `available=false`, an empty version and `reason=opted_out` without inspecting or installing tools. Map headless `ask` to `false` in the trusted caller. Override the pin only with an exact stable three-part version. Invalid inputs fail the step with `reason=invalid_input` before any external command runs.
 
 Use an isolated Linux or macOS runner with GitHub Actions Node 24 action support. Supply a trusted Node/npm toolchain supporting the selected Quint release, or preinstall the matching CLI in an image bin directory or runner-managed tool-cache bin directory. CLI 0.32.0 requires Node 18 or later. The action checks image and tool-cache paths, excludes checkout paths, and reuses a match. Otherwise it installs the exact official npm package into a unique runner temp directory using the public npm registry and disables lifecycle scripts. Package resolution requires network access. npm resolves transitive dependencies at install time. A pre-provisioned reviewed image lets the caller pin the full dependency tree. [Quint installation](https://quint.sh/docs/getting-started)
 

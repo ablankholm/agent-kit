@@ -2,10 +2,11 @@ name: Set up Quint
 description: Make a trusted exact Quint CLI available to later steps in this job.
 inputs:
   enabled:
-    description: Set to the literal true in trusted caller configuration to enable setup.
-    default: 'false'
+    description: Set to 'false' in trusted caller configuration to skip setup.
+    default: 'true'
   version:
-    description: Exact stable CLI version approved by the caller. Required when enabled.
+    description: Exact stable CLI version approved by the caller.
+    default: '0.32.0'
 outputs:
   available:
     description: Either true or false.

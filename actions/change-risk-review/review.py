@@ -125,14 +125,44 @@ def external_evidence(scope):
     return renditions, [*gaps, *index_gaps], searched
 
 
-def quint_record():
-    reason = os.environ["QUINT_REASON"] or "opted_out"
+def provision_quint(directory, version):
+    # Use the same setup implementation as the standalone action. Do not forward credentials.
+    output = directory / "setup-output"
+    env = {k: os.environ[k] for k in ("RUNNER_TEMP", "RUNNER_TOOL_CACHE", "GITHUB_WORKSPACE",
+                                     "GITHUB_PATH", "PATH") if k in os.environ}
+    env.update(GITHUB_OUTPUT=str(output), INPUT_ENABLED="true", INPUT_VERSION=version)
+    try:
+        result = subprocess.run(["node", str(HERE.parent / "setup-quint/setup.mjs")], env=env,
+                                cwd=directory, timeout=160, capture_output=True)
+        outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+        if outputs.get("reason") == "invalid_input":
+            raise ValueError("Invalid Quint version")
+        if not result.returncode:
+            return outputs["available"], outputs["reason"], outputs["version"]
+    except (OSError, subprocess.TimeoutExpired, KeyError):
+        pass
+    return "false", "setup_failed", ""
+
+
+def quint_record(directory=None):
+    enabled = os.environ.get("USE_QUINT", "true")
+    if enabled not in ("true", "false"):
+        raise ValueError("Invalid Quint policy")
     available = os.environ["QUINT_AVAILABLE"]
+    version = os.environ["QUINT_VERSION"]
+    reason = os.environ["QUINT_REASON"] or "opted_out"
+    if enabled == "false":
+        available, reason, version = "false", "opted_out", ""
+    elif not available:
+        if directory is None:  # Target lookup failed before setup.
+            available, reason, version = "false", "target_unavailable", ""
+        else:
+            available, reason, version = provision_quint(directory, version)
     if available not in ("true", "false"):
         raise ValueError("Invalid availability")
     status = "not_used" if available == "true" else ("off" if reason == "opted_out" else "unavailable")
-    return {"status": status, "version": os.environ["QUINT_VERSION"] or None,
-            "setup_reason": reason, "detail": "No model execution supplied." if available == "true" else reason}
+    return {"status": status, "version": version if available == "true" else None,
+            "setup_reason": reason, "detail": "No model check was run." if available == "true" else reason}
 
 
 def load_instructions():
@@ -198,7 +228,7 @@ def prepare(directory):
     if not all(re.fullmatch("[0-9a-f]{40}", ref) for ref in (base, head)):
         raise ValueError("Missing immutable review revisions")
     scope = {"base": base, "head": head, "target": f"{repo}#{pr['number']}"}
-    quint = quint_record()
+    quint = quint_record(directory)
     if os.environ["MODEL_RESULT_PATH"]:
         record = json.loads(trusted_file(os.environ["MODEL_RESULT_PATH"], "RUNNER_TEMP").read_text())
         if (quint["status"] != "not_used" or record.get("head") != head
@@ -378,6 +408,7 @@ def report(directory):
     if outcome != "success":
         raise InvalidReport("The runner failed despite returning a report. Check the review step.")
     context = json.loads((directory / "context.json").read_text())
+    review.pop("quint", None)
     if review.get("reviewed_scope") != context["reviewed_scope"]:
         raise InvalidReport("The report targeted a different PR or revision.")
     if (review.get("schema_version") != 1 or
@@ -408,13 +439,44 @@ def report(directory):
             if isinstance(source, str) and source.startswith("external:"):
                 if source not in ids or ids[source] != citation.get("revision"):
                     raise InvalidReport("Unknown or stale external citation.")
+    if (context.get("quint", {}).get("result") == "evaluation_failed"
+            and review["verdict"] == "no_material_finding"):
+        review["verdict"] = "insufficient_evidence"
+        review["shipping_judgment"] = "The state model could not be evaluated."
+    if (context.get("quint", {}).get("result") == "counterexample"
+            and review["verdict"] == "no_material_finding"):
+        review["verdict"] = "insufficient_evidence"
+        review["shipping_judgment"] = "The model reached a forbidden state. Check its applicability to the implementation."
     context["coverage_gaps"] = list(dict.fromkeys(context["coverage_gaps"] + review["coverage_gaps"]))
     review.pop("review_unavailable", None)
     review.update(context)
     (directory / "report.json").write_text(json.dumps(review, indent=2) + "\n")
 
 
+def record_simulation(directory):
+    # Read only the trusted tool's private output, even when Claude failed to submit a report.
+    root = directory.with_name(directory.name + "-quint")
+    if not (root / "started").exists():
+        return
+    path = directory / "context.json"
+    context = json.loads(path.read_text())
+    if context["quint"]["status"] != "not_used":
+        return
+    head = context["reviewed_scope"]["head"]
+    try:
+        result = json.loads((root / "result.json").read_text())
+        if (result["head"] != head or result["status"] != "executed"
+                or result["result"] not in ("counterexample", "no_violation", "evaluation_failed")):
+            raise ValueError
+    except (OSError, ValueError, KeyError, TypeError):
+        result = {"status": "executed", "head": head, "result": "evaluation_failed",
+                  "detail": "The simulation was interrupted or returned no matching record."}
+    context["quint"].update(result)
+    path.write_text(json.dumps(context))
+
+
 def finish_review(directory):
+    record_simulation(directory)
     try:
         report(directory)
         return
@@ -448,6 +510,8 @@ if __name__ == "__main__":
     try:
         if sys.argv[1] == "report":
             finish_review(work)
+            state = json.loads((work / "report.json").read_text())["quint"]
+            print("Quint:", state["status"], state.get("result", ""))
         elif sys.argv[1] == "prepare":
             try:
                 prepare(work)

@@ -26,6 +26,8 @@ For a one-off review, give your agent a PR it can read:
 
 > Run Change Risk Review on OWNER/REPO#123. Return the report in one pass without posting.
 
-The PR alone is enough. Optionally supply a goal, priorities, or evidence sources inline or by path. Quint is optional. In a headless review, only an explicit trusted opt-in enables it. [Brief format](skills/change-risk-review/references/brief.md)
+The PR alone is enough. Optionally supply a goal, priorities, or evidence sources inline or in a [brief](skills/change-risk-review/references/brief.md). In an interactive session, the skill offers Quint when a sequence of events is hard to reason about. A standalone headless run skips Quint unless you explicitly set `use_quint: true`.
 
-To automate reviews, connect your approved runner using the [PR workflow example](../../examples/change-risk-review/README.md). The [Quint setup action](../../actions/setup-quint/README.md) makes the approved CLI available to subsequent steps in the same job.
+## Automate PR reviews
+
+Start with the [PR workflow example](../../examples/change-risk-review/README.md). The [review action](../../actions/change-risk-review/README.md) prepares Quint by default. The reviewer can then simulate a sequence such as a delayed retry overwriting a newer change. It skips simulation when inspection is enough and continues the review if setup fails. To opt out, set `use-quint: 'false'` on the review action.
